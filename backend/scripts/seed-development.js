@@ -1,5 +1,6 @@
 import { pool } from '../src/database/pool.js'
 import { seedDevelopmentUsers } from './seeds/seed-development-users.js'
+import { REPORT_WORKSPACE_USERS } from './seeds/development-users.js'
 import { MAX_PASSWORD_LENGTH } from '../src/security/password-policy.js'
 
 const LOCAL_DATABASE_HOSTS = ['127.0.0.1', 'localhost', '::1']
@@ -19,8 +20,8 @@ async function runDevelopmentSeed() {
     let client
 
     try {
-        if (!['check', 'seed'].includes(mode)) {
-            rejectSeed('Use seed mode: check or seed')
+        if (!['check', 'seed', 'reports'].includes(mode)) {
+            rejectSeed('Use seed mode: check, seed or reports')
             return
         }
 
@@ -45,7 +46,11 @@ async function runDevelopmentSeed() {
             return
         }
 
-        for (const name of PASSWORD_VARIABLES) {
+        const includeReportWorkspace = mode === 'reports'
+        const passwordVariables = includeReportWorkspace
+            ? [...PASSWORD_VARIABLES, ...REPORT_WORKSPACE_USERS.map(({ passwordEnvName }) => passwordEnvName)]
+            : PASSWORD_VARIABLES
+        for (const name of passwordVariables) {
             const password = process.env[name]
 
             if (typeof password !== 'string') {
@@ -66,10 +71,7 @@ async function runDevelopmentSeed() {
             }
         }
 
-        if (
-            process.env.P32_SEED_ADMIN_PASSWORD ===
-            process.env.P32_SEED_STUDENT_PASSWORD
-        ) {
+        if (new Set(passwordVariables.map((name) => process.env[name])).size !== passwordVariables.length) {
             rejectSeed('Development seed passwords must be different')
             return
         }
@@ -108,7 +110,7 @@ async function runDevelopmentSeed() {
             return
         }
 
-        const seedResults = await seedDevelopmentUsers(client)
+        const seedResults = await seedDevelopmentUsers(client, process.env, { includeReportWorkspace })
 
         console.table(seedResults)
         console.log('Development seed completed.')

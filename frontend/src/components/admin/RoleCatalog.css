@@ -164,3 +164,16 @@
     width: 56px;
   }
 }
+
+/* บัญชีและบทบาท: ค้นหาบัญชีและรายการบทบาทแยกเป็นการ์ด */
+.role-catalog:has(> .role-catalog__card) { display: grid; gap: 16px; padding: 0; border: 0; background: transparent; }
+.role-catalog__card, .role-catalog > .admin-user-lookup { min-width: 0; margin: 0; padding: var(--space-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); }
+.role-catalog__card .role-catalog__description { margin-block: 8px 16px; }
+@media (min-width: 900px) {
+  .admin-user-lookup__columns { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  /* ผลตรวจแพ็กอยู่ซ้าย ตัวเลือกไฟล์อยู่ขวา เมื่อมีผลแล้ว */
+  .role-catalog:has(> section) { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+  .role-catalog:has(> section) > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+  .role-catalog:has(> section) > form { grid-column: 2; grid-row: 2; }
+  .role-catalog:has(> section) > section:not(.admin-user-lookup) { grid-column: 1; grid-row: 2 / span 3; }
+}

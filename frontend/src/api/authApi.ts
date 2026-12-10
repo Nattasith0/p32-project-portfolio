@@ -72,10 +72,21 @@ function readUser(data: unknown): User {
         throw new Error('Invalid current user response')
     }
 
+    const avatarVersion = user.avatarVersion
+
+    if (
+        avatarVersion !== undefined &&
+        avatarVersion !== null &&
+        (typeof avatarVersion !== 'number' || !Number.isSafeInteger(avatarVersion) || avatarVersion < 0)
+    ) {
+        throw new Error('Invalid current user response')
+    }
+
     return {
         userId: user.userId,
         username: user.username,
         displayName: user.displayName,
+        ...(avatarVersion === undefined ? {} : { avatarVersion }),
     }
 }
 

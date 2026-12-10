@@ -3,16 +3,16 @@
 }
 
 .app-header {
-  color: var(--color-surface);
-  background-color: var(--color-navy);
-  border-bottom: 3px solid var(--color-gold);
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .app-header__content {
   max-width: 1440px;
   margin: 0 auto;
-  min-height: 88px;
-  padding: 16px 32px;
+  min-height: 68px;
+  padding: 10px clamp(16px, 3vw, 32px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -23,17 +23,33 @@
 .app-brand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  font-size: clamp(17px, 1.6vw, 24px);
-  font-weight: 700;
+  gap: 10px;
+  min-width: 0;
+  color: var(--color-text);
   text-decoration: none;
 }
 
-.app-brand__mark {
-  padding: 7px 13px;
+.app-brand__logo {
+  display: grid;
+  flex-shrink: 0;
+  min-height: 44px;
+  place-items: center;
+}
+
+.app-brand__logo img {
+  object-fit: contain;
+}
+
+.app-brand__wordmark {
+  display: grid;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.app-brand__wordmark strong {
   color: var(--color-gold);
-  border: 1px solid var(--color-gold);
-  border-radius: 8px;
+  font-size: 1.6rem;
 }
 
 .app-header__programme {
@@ -70,28 +86,41 @@
   margin: 0;
   color: var(--color-muted);
 }
+.page-header {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.page-header h1 {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.page-header p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
 .app--login {
-  background:
-    radial-gradient(ellipse at 94% 10%, rgb(210 222 239 / 58%), transparent 55%),
-    linear-gradient(135deg, var(--color-surface), var(--color-background));
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr;
 }
 
 .app-main--login {
-  display: flex;
-  align-items: center;
-  min-height: calc(100svh - 91px);
-  padding: 56px 32px;
-}
-
-@media (max-width: 960px) {
-  .app-main--login {
-    padding-block: 40px;
-  }
+  display: grid;
+  width: 100%;
+  max-width: none;
+  padding: 0;
 }
 
 @media (max-width: 560px) {
   .app-header__content {
-    padding: 16px 20px;
+    padding: 8px 16px;
     gap: 8px 16px;
   }
 
@@ -100,7 +129,14 @@
     font-size: 12px;
   }
 
-  .app-main--login {
-    padding: 32px 20px;
-  }
 }
+
+.app-brand__logo { padding: 4px 8px; border-radius: 8px; background: var(--color-primary); }
+
+/* เปิดหน้าด้านในโดยยังไม่เข้าสู่ระบบ: แถบกรมและระยะเดียวกับพื้นที่ทำงาน */
+.app--signed-out .app-header { border-bottom: 0; background: var(--color-deep); color: var(--color-on-deep); }
+.app--signed-out .app-header__content { max-width: none; }
+.app--signed-out .app-brand, .app--signed-out .app-brand__wordmark strong { color: var(--color-on-deep); }
+.app--signed-out .app-header :focus-visible { outline: 3px solid var(--color-logo); }
+.app--signed-out .app-main { max-width: none; padding: 28px clamp(16px, 2.4vw, 32px); }
+@media (max-width: 899px) { .app--signed-out .app-main { padding: 20px 16px; } }

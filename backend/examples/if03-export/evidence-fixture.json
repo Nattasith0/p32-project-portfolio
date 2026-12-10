@@ -1,0 +1,77 @@
+{
+  "academicYearId": "AY2569",
+  "termId": "1",
+  "courseOfferingId": "DEMO-OFFERING-A",
+  "ownerRef": "DEMO-P32-COURSE-OWNER",
+  "version": 1,
+  "evidenceRows": [
+    {
+      "academicYearId": "AY2569",
+      "termId": "1",
+      "courseOfferingId": "DEMO-OFFERING-A",
+      "approvedForIf03": true,
+      "projectId": "DEMO-PROJECT-01",
+      "sourceSystem": "P31",
+      "evidenceRef": "DEMO-PROPOSAL-01",
+      "version": 2,
+      "type": "proposal",
+      "milestoneRef": "DEMO-PROPOSAL"
+    },
+    {
+      "academicYearId": "AY2569",
+      "termId": "1",
+      "courseOfferingId": "DEMO-OFFERING-A",
+      "approvedForIf03": true,
+      "projectId": "DEMO-PROJECT-01",
+      "sourceSystem": "P32",
+      "evidenceRef": "DEMO-OUTPUT-01",
+      "version": 1,
+      "type": "output",
+      "milestoneRef": "DEMO-FINAL",
+      "outcomeRefs": [
+        "DEMO-PLO-02"
+      ],
+      "memberRef": "DEMO-MEMBER-01"
+    },
+    {
+      "academicYearId": "AY2569",
+      "termId": "1",
+      "courseOfferingId": "DEMO-OFFERING-A",
+      "approvedForIf03": true,
+      "projectId": "DEMO-PROJECT-01",
+      "sourceSystem": "P32",
+      "evidenceRef": "DEMO-OUTPUT-01",
+      "version": 1,
+      "type": "output",
+      "milestoneRef": "DEMO-FINAL",
+      "outcomeRefs": [
+        "DEMO-PLO-02"
+      ],
+      "memberRef": "DEMO-MEMBER-02"
+    },
+    {
+      "academicYearId": "AY2569",
+      "termId": "1",
+      "courseOfferingId": "DEMO-OFFERING-A",
+      "approvedForIf03": true,
+      "projectId": "DEMO-PROJECT-02",
+      "sourceSystem": "P32",
+      "evidenceRef": "DEMO-PROGRESS-02",
+      "version": 1,
+      "type": "progress",
+      "milestoneRef": "DEMO-M1"
+    },
+    {
+      "academicYearId": "AY2569",
+      "termId": "1",
+      "courseOfferingId": "DEMO-OFFERING-A",
+      "approvedForIf03": false,
+      "projectId": "DEMO-PROJECT-02",
+      "sourceSystem": "P32",
+      "evidenceRef": "DEMO-FEEDBACK-02",
+      "version": 1,
+      "type": "feedback",
+      "milestoneRef": "DEMO-M1"
+    }
+  ]
+}

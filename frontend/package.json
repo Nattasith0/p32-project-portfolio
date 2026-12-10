@@ -12,7 +12,8 @@
     "start": "next start --hostname localhost --port 5173",
     "lint": "oxlint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "tsx --test test/*.test.js"
+    "test": "tsx --test test/*.test.js",
+    "dev:lan": "node ../scripts/lan-dev.cjs"
   },
   "dependencies": {
     "next": "16.4.5",

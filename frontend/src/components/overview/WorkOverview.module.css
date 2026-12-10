@@ -1,0 +1,28 @@
+/* คิวรอคุณและตารางทุกกลุ่ม */
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.page > * { min-width: 0; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.layout > * { min-width: 0; }
+@media (min-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); gap: 20px; } }
+.notice { margin: 0; color: var(--color-muted); }
+.notice p { margin: 0 0 8px; }
+.notice button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--color-control-border); border-radius: 8px; background: var(--color-surface); color: var(--focus-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.open { justify-content: center; min-width: 4.5rem; padding: 0 14px; border: 1px solid var(--color-control-border); border-radius: 8px; color: var(--focus-ink); font-weight: 700; }
+/* แผงรายละเอียดแคบ ให้ป้ายและปุ่มเปิดอยู่แถวเดียวกับชื่อขั้น */
+.detail li > div { flex-basis: 7rem; }
+.more { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; padding: 0; list-style: none; color: var(--color-muted); font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+/* position: relative ให้ข้อความซ่อนสำหรับ screen reader ในช่องตารางถูกตัดอยู่ในกรอบเลื่อน ไม่ดันหน้ากว้าง */
+.scroll { position: relative; max-width: 100%; overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table th, .table td { padding: 4px 6px; border-top: 1px solid var(--color-border); text-align: center; white-space: nowrap; }
+.table thead th { border-top: 0; color: var(--color-muted); font-weight: 700; }
+.table th:first-child { position: sticky; left: 0; background: var(--color-surface); text-align: start; }
+.table tr[data-selected='true'] > * { background: var(--color-warning-soft); }
+.table button { min-height: 44px; padding: 4px 6px; border: 0; background: transparent; color: var(--focus-ink); font: inherit; font-weight: 700; text-align: start; cursor: pointer; }
+.mark { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; font-weight: 700; color: var(--color-muted); }
+.mark[data-state='you'] { background: var(--color-accent); color: #fff; }
+.mark[data-state='waiting'] { border: 1px solid currentColor; }
+.mark[data-state='done'] { color: var(--color-success); }
+.mark[data-state='failed'] { color: var(--color-error); }

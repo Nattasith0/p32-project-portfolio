@@ -105,6 +105,7 @@ async function startFixture(t, options = {}) {
             },
         },
         logger,
+        ...(options.recordLogin && { recordLogin: options.recordLogin }),
     })
 
     const app = express()
@@ -329,5 +330,17 @@ test('rejects missing or invalid controller dependencies', () => {
         for (const value of [null, {}, 123]) {
             assert.throws(() => createLoginController({ ...dependencies, [name]: value }), TypeError)
         }
+    }
+})
+
+test('records the outcome of each login for the system log without the password', async (t) => {
+    for (const [denied, outcome, status] of [[false, 'success', 200], [true, 'invalid_credentials', 401]]) {
+        const records = []
+        const { post } = await startFixture(t, { denied, recordLogin: async (entry) => { records.push(entry) } })
+        const { response } = await post()
+        assert.equal(response.status, status)
+        assert.deepEqual(records, [{
+            username: 'student_demo', outcome, requestId: response.headers.get('x-request-id'),
+        }])
     }
 })

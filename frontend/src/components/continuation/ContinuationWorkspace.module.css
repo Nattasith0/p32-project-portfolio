@@ -1,0 +1,83 @@
+.control {
+  width: min(100%, 36rem);
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.decision {
+  margin-top: 20px;
+}
+
+.decision summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 12px 4px;
+}
+
+.files button {
+  max-width: 100%;
+  text-align: start;
+}
+
+.fileNote {
+  color: var(--color-muted);
+}
+
+/* แยกขั้นผลพิจารณาของแต่ละผู้รับผิดชอบในการ์ดฉบับเดียวกัน */
+.stage {
+  margin-top: 16px;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--color-control-border);
+}
+
+.stage h5 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.assessments {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-control-border);
+}
+
+.assessments h4 {
+  margin: 0 0 4px;
+}
+
+.assessmentList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+/* คำขอฝั่งผู้ตรวจ: ข้อมูลคำขอทางซ้าย การประเมินและบันทึกผลทางขวา */
+.staffCard > div { min-width: 0; }
+@media (min-width: 1200px) {
+  .staffCard { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; }
+  .staffCard .assessments { margin-top: 0; padding-top: 0; border-top: 0; }
+}

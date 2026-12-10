@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { createApp } from './app.js'
 import { createAuthorizationRepository } from './modules/authorization/authorization.repository.js'
 import { createAuthorizationService } from './modules/authorization/authorization.service.js'
+import { createSystemLogRepository } from './modules/logs/system-log.repository.js'
 import { createRoleRepository } from './modules/roles/roles.repository.js'
 import { createRoleService } from './modules/roles/roles.service.js'
 import { createRoleChangeRuntimeRepository } from './modules/roles/role-change.runtime.repository.js'
@@ -11,7 +12,26 @@ import { createUserSearchRuntimeRepository } from './modules/users/user-search.r
 import { createUserSearchService } from './modules/users/user-search.service.js'
 import { createUserRolesRuntimeRepository } from './modules/users/user-roles.runtime.repository.js'
 import { createUserRolesService } from './modules/users/user-roles.service.js'
+import { createCourseDocumentsRepository } from './modules/courses/course-documents.repository.js'
+import { createCourseScheduleRepository } from './modules/courses/course-schedule.repository.js'
+import { createReportWindowRepository } from './modules/courses/report-window.repository.js'
+import { createCourseAnnouncementsRepository } from './modules/courses/course-announcements.repository.js'
+import { createCourseManagerReportRepository } from './modules/reports/course-manager-report.repository.js'
+import { createAdvisorReportRepository } from './modules/reports/advisor-report.repository.js'
+import { createThesisReviewRepository } from './modules/exam-requests/thesis-review.repository.js'
+import { createExamCorrectionRepository } from './modules/exam-requests/exam-correction.repository.js'
+import { createExamRequestRepository } from './modules/exam-requests/exam-request.repository.js'
+import { createPortfolioRepository } from './modules/portfolio/portfolio.repository.js'
+import { createPortfolioViewerRepository } from './modules/portfolio/portfolio-viewer.repository.js'
+import { createProfileRepository } from './modules/profile/profile.repository.js'
+import { createSpecialCaseRepository } from './modules/special-cases/special-case.repository.js'
+import { createContinuationRepository } from './modules/continuation/continuation.repository.js'
+import { createDocumentHubRepository } from './modules/documents/document-hub.repository.js'
+import { createWorkOverviewRepository } from './modules/overview/work-overview.repository.js'
+import { createReportSubmissionRepository } from './modules/reports/report-submission.repository.js'
+import { createReportNotificationsRepository } from './modules/reports/report-notifications.repository.js'
 import { readAuthConfig } from './config/auth.config.js'
+import { loadMockImportTools } from './modules/imports/import-preview.mock.js'
 import { createJwtService } from './security/jwt.js'
 import { createSessionCookie } from './modules/auth/session.cookie.js'
 import { createSessionRepository } from './modules/auth/session.repository.js'
@@ -80,7 +100,36 @@ try {
     const userRolesRepository = createUserRolesRuntimeRepository(pool)
     const userRolesService = createUserRolesService({ userRolesRepository })
 
+    const mockImportTools = await loadMockImportTools({
+        environment: authConfig.environment,
+        enabled: process.env.P32_ENABLE_IMPORT_MOCK,
+        pool,
+    })
+
+    const reportWorkflowEnabled =
+        authConfig.environment === 'development' && process.env.P32_ENABLE_REPORT_SUBMISSION === 'true'
+
     const app = createApp({
+        mockImportTools,
+        systemLogRepository: createSystemLogRepository(pool),
+        courseDocumentsRepository: authConfig.environment === 'development' ? createCourseDocumentsRepository(pool) : undefined,
+        courseScheduleRepository: authConfig.environment === 'development' ? createCourseScheduleRepository(pool) : undefined,
+        courseAnnouncementsRepository: authConfig.environment === 'development' ? createCourseAnnouncementsRepository(pool) : undefined,
+        examCorrectionRepository: reportWorkflowEnabled ? createExamCorrectionRepository(pool) : undefined,
+        thesisReviewRepository: reportWorkflowEnabled ? createThesisReviewRepository(pool) : undefined,
+        examRequestRepository: reportWorkflowEnabled ? createExamRequestRepository(pool) : undefined,
+        continuationRepository: reportWorkflowEnabled ? createContinuationRepository(pool) : undefined,
+        documentHubRepository: reportWorkflowEnabled ? createDocumentHubRepository(pool) : undefined,
+        workOverviewRepository: reportWorkflowEnabled ? createWorkOverviewRepository(pool) : undefined,
+        specialCaseRepository: reportWorkflowEnabled ? createSpecialCaseRepository(pool) : undefined,
+        portfolioRepository: reportWorkflowEnabled ? createPortfolioRepository(pool) : undefined,
+        portfolioViewerRepository: reportWorkflowEnabled ? createPortfolioViewerRepository(pool) : undefined,
+        profileRepository: reportWorkflowEnabled ? createProfileRepository(pool) : undefined,
+        reportNotificationsRepository: reportWorkflowEnabled ? createReportNotificationsRepository(pool) : undefined,
+        reportSubmissionRepository: reportWorkflowEnabled ? createReportSubmissionRepository(pool) : undefined,
+        reportWindowRepository: reportWorkflowEnabled ? createReportWindowRepository(pool) : undefined,
+        advisorReportRepository: reportWorkflowEnabled ? createAdvisorReportRepository(pool) : undefined,
+        courseManagerReportRepository: reportWorkflowEnabled ? createCourseManagerReportRepository(pool) : undefined,
         authorizationService,
         roleService,
         roleChangeService,

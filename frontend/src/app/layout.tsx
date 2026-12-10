@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import App from '../App'
+import '../assets/fonts/fonts.css'
 import '../index.css'
 import '../App.css'
 import '../components/auth/LoginPage.css'
@@ -14,5 +16,5 @@ export const metadata: Metadata = {
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="th"><body>{children}</body></html>
+  return <html lang="th"><body><App>{children}</App></body></html>
 }

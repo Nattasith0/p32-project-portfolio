@@ -1,0 +1,17 @@
+.committee, .person {
+  display: grid;
+  gap: 10px;
+  min-inline-size: 0;
+  width: min(100%, 36rem);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.committee > p {
+  margin: 0;
+}
+
+.committee > button, .person > button {
+  justify-self: start;
+}

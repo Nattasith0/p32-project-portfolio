@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { getCurrentUser } from './auth.controller.js'
+import { createGetCurrentUser } from './auth.controller.js'
 import { createCsrfController } from './csrf.controller.js'
 import { createRequireCsrf } from './csrf.middleware.js'
 import { createLogoutController } from './logout.controller.js'
@@ -19,6 +19,8 @@ export function createAuthRouter({
     sessionCookie,
     loginCsrfProtection,
     loginCsrfCookie,
+    profileRepository,
+    recordLogin,
     logger = console,
 }) {
     if (typeof requireSession !== 'function') {
@@ -44,6 +46,8 @@ export function createAuthRouter({
         sessionRepository,
         sessionCookie,
         loginCsrfCookie,
+        profileRepository,
+        recordLogin,
         logger,
     })
     const requireLoginCsrf = createRequireLoginCsrf({
@@ -70,7 +74,7 @@ export function createAuthRouter({
         loginController.login,
     )
 
-    router.get('/me', requireSession, getCurrentUser)
+    router.get('/me', requireSession, createGetCurrentUser({ profileRepository }))
     router.get('/csrf', requireSession, csrfController.getCsrfToken)
 
     router.post(

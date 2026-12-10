@@ -10,6 +10,10 @@ if (!['http:', 'https:'].includes(target.protocol) || target.origin !== apiOrigi
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  experimental: {
+    // คำขอสอบมี PDF ได้ 3 ไฟล์ ไฟล์ละ 5 MiB และมีข้อมูล multipart เพิ่มเติม
+    proxyClientMaxBodySize: 16 * 1024 * 1024,
+  },
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${apiOrigin}/api/:path*` }]
   },

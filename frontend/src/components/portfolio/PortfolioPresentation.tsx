@@ -1,0 +1,10 @@
+import type { ReactNode } from 'react'
+import AppIcon from '../ui/AppIcon'
+import design from './PortfolioWorkspace.module.css'
+
+export default function PortfolioPresentation({ title, summary, contribution, collaborators, skills, courseCode, termCode, academicYear, owner, fileActions, updatedAt }: { title: string; summary: string; contribution: string; collaborators: string | null; skills: string[]; courseCode: string; termCode: string; academicYear: number; owner: ReactNode; fileActions: ReactNode; updatedAt: string }) {
+  return <div className={design.detailLayout}>
+    <article className={design.panel}><div className={design.detailCover}><AppIcon name="portfolio" /><span>{courseCode} · เทอม {termCode}/{academicYear}</span></div><div className={design.eyebrow}>ผลงานโครงงาน</div><h1 className={design.detailTitle}>{title}</h1><p className={design.detailSummary}>{summary}</p><section className={design.detailSection}><h2>บทบาทและหน้าที่</h2><p className={design.prose}>{contribution}</p></section><section className={design.detailSection}><h2>ทักษะที่ใช้</h2><ul className={design.skills} aria-label="ทักษะที่ใช้">{skills.map(skill => <li key={skill}>{skill}</li>)}</ul></section>{collaborators && <section className={design.detailSection}><h2>ผู้ร่วมสร้าง</h2><p className={design.prose}>{collaborators}</p></section>}</article>
+    <aside className={`${design.panel} ${design.editorSide}`}><div className={design.detailOwner}>{owner}</div><section className={design.detailSection}><h2>ไฟล์ผลงาน</h2>{fileActions}</section><section className={design.detailSection}><p className={design.muted}>แก้ไขล่าสุด <time dateTime={updatedAt}>{new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' }).format(new Date(updatedAt))}</time></p></section></aside>
+  </div>
+}

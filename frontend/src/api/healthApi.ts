@@ -1,5 +1,10 @@
 export async function getApiHealth(signal?: AbortSignal): Promise<{ status: 'ok'; system: 'P32'; message: string }> {
-    const response = await fetch('/api/health', { signal })
+    const response = await fetch('/api/health', {
+        signal,
+        cache: 'no-store',
+        redirect: 'error',
+        headers: { Accept: 'application/json' },
+    })
 
     if (!response.ok) {
         throw new Error('Health request failed')

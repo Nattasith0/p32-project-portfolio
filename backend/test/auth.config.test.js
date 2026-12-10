@@ -196,3 +196,22 @@ test('rejects all HTTP origins in production including loopback', () => {
         })), TypeError)
     }
 })
+
+test('LAN HTTP requires explicit opt-in and private IPv4 development origins', () => {
+    for (const host of ['10.21.38.54', '172.16.0.1', '172.31.255.254', '192.168.1.10']) {
+        const env = validEnv({ P32_WEB_ORIGIN: 'http://' + host + ':5173', P32_ALLOW_LAN_HTTP: 'true' })
+        assert.equal(readAuthConfig(env).webOrigin, env.P32_WEB_ORIGIN)
+        assert.equal(readAuthConfig(env).cookie.options.httpOnly, true)
+        for (const flag of [undefined, 'false', 'TRUE', true, '1']) {
+            assert.throws(() => readAuthConfig({ ...env, P32_ALLOW_LAN_HTTP: flag }), TypeError)
+        }
+        for (const environment of ['test', 'production']) {
+            assert.throws(() => readAuthConfig({ ...env, NODE_ENV: environment }), TypeError)
+        }
+    }
+    for (const host of ['8.8.8.8', '172.15.0.1', '172.32.0.1', '169.254.1.1', '0.0.0.0', 'p32.example.test', '[::]']) {
+        assert.throws(() => readAuthConfig(validEnv({
+            P32_WEB_ORIGIN: 'http://' + host + ':5173', P32_ALLOW_LAN_HTTP: 'true',
+        })), TypeError)
+    }
+})

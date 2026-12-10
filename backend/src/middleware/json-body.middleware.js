@@ -1,9 +1,9 @@
 import express from 'express'
 
-export function createJsonBodyParser() {
+export function createJsonBodyParser(limit = 16 * 1024) {
   const parseJson = express.json({
     type: 'application/json',
-    limit: 16 * 1024,
+    limit,
     strict: true,
     inflate: false,
   })

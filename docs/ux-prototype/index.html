@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ต้นแบบ UX/UI P32 (ข้อมูลสมมติ)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">ข้ามไปเนื้อหา</a>
+
+  <div class="protobar" role="region" aria-label="แผงควบคุมต้นแบบ">
+    <strong>ต้นแบบ · ข้อมูลสมมติ · ไม่บันทึกจริง</strong>
+    <label>บัญชีตัวอย่าง <select id="persona"></select></label>
+    <label>สถานะหน้าจอ <select id="preview"></select></label>
+    <button type="button" data-action="reset">เริ่มข้อมูลใหม่</button>
+    <a href="#/about">เกี่ยวกับต้นแบบ</a>
+    <a href="#/design">ระบบออกแบบ</a>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar" aria-label="แถบนำทาง">
+      <div class="brand"><strong>P32</strong><span>Project &amp; Portfolio</span></div>
+      <div class="workspace-box"></div>
+      <nav class="menu" aria-label="เมนูของพื้นที่ทำงาน"></nav>
+    </aside>
+
+    <div class="column">
+      <header class="topbar">
+        <button type="button" class="btn btn-quiet menu-toggle" data-action="open-menu" aria-haspopup="dialog">☰ เมนู</button>
+        <div class="context"></div>
+        <div class="account"></div>
+      </header>
+      <main id="main" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <dialog id="drawer" aria-label="เมนู P32">
+    <div class="drawer">
+      <button type="button" class="btn btn-quiet drawer-close" data-action="close-menu">ปิดเมนู</button>
+      <div class="workspace-box"></div>
+      <nav class="menu" aria-label="เมนูของพื้นที่ทำงาน"></nav>
+    </div>
+  </dialog>
+
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <form method="dialog" class="confirm">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-body"></p>
+      <div class="actions">
+        <button value="ok" class="btn btn-primary" id="confirm-ok">ยืนยัน</button>
+        <button value="cancel" class="btn">ยกเลิก</button>
+      </div>
+    </form>
+  </dialog>
+
+  <p id="live" class="sr-only" aria-live="polite"></p>
+
+  <script src="data.js"></script>
+  <script src="ui.js"></script>
+  <script src="pages.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

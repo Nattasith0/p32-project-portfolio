@@ -114,6 +114,9 @@ async function startFixture(t, {
             },
         },
         authorizationService: {
+            async getMatchingRoles() {
+                throw new Error('Unexpected workspace role lookup')
+            },
             async hasAnyRole() {
                 assert.fail('Unexpected role check in auth-only tests')
             },

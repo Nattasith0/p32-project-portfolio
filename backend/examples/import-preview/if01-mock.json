@@ -1,0 +1,28 @@
+{
+  "schema_version": "mock-v1",
+  "interface_id": "IF01",
+  "source_system": "P1P2",
+  "batch_id": "DEMO-IF01-B001",
+  "period": {
+    "academic_year_id": "AY2569",
+    "term_id": "1"
+  },
+  "records": [
+    {
+      "source_record_id": "DEMO-COURSE-A",
+      "source_record_version": 1,
+      "data": {
+        "course_offering_id": "DEMO-OFFERING-A",
+        "course_code": "DEMO-COURSE-A"
+      }
+    },
+    {
+      "source_record_id": "DEMO-COURSE-B",
+      "source_record_version": 1,
+      "data": {
+        "course_offering_id": "DEMO-OFFERING-B",
+        "course_code": "DEMO-COURSE-B"
+      }
+    }
+  ]
+}

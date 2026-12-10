@@ -7,7 +7,7 @@
   },
   "overrides": [
     {
-      "files": ["src/app/layout.tsx", "src/app/admin/roles/page.tsx"],
+      "files": ["src/app/layout.tsx", "src/app/admin/roles/page.tsx", "src/app/admin/imports/page.tsx", "src/app/student/reports/page.tsx", "src/app/student/portfolio/page.tsx", "src/app/advisor/reports/page.tsx", "src/app/advisor/exam-corrections/page.tsx", "src/app/advisor/theses/page.tsx", "src/app/course-manager/theses/page.tsx", "src/app/special-cases/page.tsx", "src/app/course-manager/reports/page.tsx", "src/app/student/continuation/page.tsx", "src/app/student/exam-requests/page.tsx", "src/app/course-manager/exam-requests/page.tsx", "src/app/examiner/exam-schedules/page.tsx", "src/app/course-manager/continuation/page.tsx", "src/app/advisor/continuation/page.tsx", "src/app/courses/page.tsx", "src/app/courses/manage/page.tsx"],
       "rules": { "react/only-export-components": "off" }
     }
   ]

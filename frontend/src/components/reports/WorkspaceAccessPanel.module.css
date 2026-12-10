@@ -1,0 +1,67 @@
+.workspace {
+  display: grid;
+  gap: clamp(14px, 1.8vw, 22px);
+}
+
+.welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 0;
+}
+
+.welcome h1 {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  line-height: 1.25;
+}
+
+.welcome h1 span {
+  color: var(--color-gold-ink);
+}
+
+.connection {
+  padding: 3px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+}
+
+.connection p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.eyebrow { margin: 0 0 4px; color: var(--color-primary); font-size: .8rem; font-weight: 700; }
+.description { margin: 8px 0 0; color: var(--color-muted); max-width: 65ch; }
+.sectionTitle { margin: 0 0 12px; font-size: 1.15rem; }
+.quickLinks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 12px; }
+.taskLink { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); text-decoration: none; }
+.taskLink:hover { border-color: var(--color-primary); background: var(--color-primary-soft); }
+.taskLink > span:nth-child(2) { flex: 1; min-width: 0; }
+.taskLink strong { display: block; color: var(--color-text); }
+.taskLink small { display: block; margin-top: 3px; color: var(--color-muted); line-height: 1.6; }
+.taskIcon { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 10px; background: var(--color-primary-soft); color: var(--color-primary); }
+.taskIcon svg { width: 22px; height: 22px; }
+
+/* หน้างานของฉัน: งานปัจจุบันและคิวทางซ้าย ทางลัดทางขวา */
+.home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.homeMain, .homeAside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; }
+.homeMain > * { margin: 0; }
+/* บทบาทที่ไม่มีคิวหรือสรุป ให้ทางลัดใช้เต็มความกว้าง ไม่เหลือคอลัมน์โล่ง */
+.homeMain:empty { display: none; }
+@media (min-width: 1000px) { .home { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); gap: 20px; }
+  .home:has(> .homeMain:empty) { grid-template-columns: minmax(0, 1fr); } }
+.hero { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; padding: 24px; border-radius: var(--radius-card); background: var(--color-deep); color: var(--color-on-deep); }
+.hero > div { flex: 1 1 16rem; min-width: 0; }
+.hero h2 { margin: 0; color: inherit; font-size: 22px; }
+.hero p { margin: 4px 0 10px; color: var(--color-on-deep-soft); font-size: 14px; }
+.hero a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border-radius: 8px; background: var(--color-action); color: #fff; font-weight: 700; text-decoration: none; }
+.hero label { display: block; margin-top: 12px; color: var(--color-on-deep-soft); font-size: 13px; }
+.hero select { max-width: 100%; min-height: 44px; border-radius: 8px; font: inherit; }
+.hero .days { margin: 0; text-align: center; }
+.days strong { display: block; color: var(--color-accent); font-size: 56px; line-height: 1.1; }

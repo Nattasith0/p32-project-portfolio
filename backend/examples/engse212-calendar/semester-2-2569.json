@@ -1,0 +1,72 @@
+{
+  "courseCode": "ENGSE212",
+  "academicYear": 2569,
+  "termCode": "2",
+  "sourceSha256": "b71bdb2963211054e6890737dc6bf4de27a62c3c1fe4f33d60899f6cab45ed5a",
+  "items": [
+    {
+      "kind": "event",
+      "title": "ชี้แจงรายละเอียดและข้อกำหนดรายวิชา",
+      "startsOn": "2026-11-20",
+      "endsOn": null,
+      "reportRound": null,
+      "details": "สัปดาห์ที่ 1"
+    },
+    {
+      "kind": "deadline",
+      "title": "ส่งรายงานความก้าวหน้า ครั้งที่ 1",
+      "startsOn": "2026-12-18",
+      "endsOn": null,
+      "reportRound": 1,
+      "details": "สัปดาห์ที่ 5 · เตรียม ENG.P.01 และ ENG.P.02 เพื่อส่งให้ที่ปรึกษา"
+    },
+    {
+      "kind": "deadline",
+      "title": "ส่งรายงานความก้าวหน้า ครั้งที่ 2",
+      "startsOn": "2027-01-08",
+      "endsOn": null,
+      "reportRound": 2,
+      "details": "สัปดาห์ที่ 8 · เตรียม ENG.P.01 และ ENG.P.02 เพื่อส่งให้ที่ปรึกษา"
+    },
+    {
+      "kind": "deadline",
+      "title": "วันสุดท้ายของการถอนรายวิชา (W)",
+      "startsOn": "2027-01-29",
+      "endsOn": null,
+      "reportRound": null,
+      "details": "สัปดาห์ที่ 11 · ต้องได้รับความเห็นชอบจากอาจารย์ที่ปรึกษา"
+    },
+    {
+      "kind": "deadline",
+      "title": "ส่งรายงานความก้าวหน้า ครั้งที่ 3",
+      "startsOn": "2027-02-12",
+      "endsOn": null,
+      "reportRound": 3,
+      "details": "สัปดาห์ที่ 13 · เตรียม ENG.P.01 และ ENG.P.02 เพื่อส่งให้ที่ปรึกษา"
+    },
+    {
+      "kind": "deadline",
+      "title": "วันสุดท้ายของการอนุมัติขอสอบโครงงาน",
+      "startsOn": "2027-02-26",
+      "endsOn": null,
+      "reportRound": null,
+      "details": "สัปดาห์ที่ 15 · ต้องได้รับอนุมัติจากอาจารย์ที่ปรึกษาและอาจารย์ประจำวิชา เตรียม ENG.P.03 และร่างปริญญานิพนธ์ตามคู่มือ"
+    },
+    {
+      "kind": "event",
+      "title": "ประกาศรายชื่อผู้มีสิทธิ์สอบโครงงาน",
+      "startsOn": "2027-03-05",
+      "endsOn": null,
+      "reportRound": null,
+      "details": "สัปดาห์ที่ 16 · ตรวจสถานะสิทธิ์สอบของกลุ่มจากคำขอสอบ"
+    },
+    {
+      "kind": "event",
+      "title": "ช่วงสอบโครงงาน",
+      "startsOn": "2027-03-08",
+      "endsOn": "2027-03-12",
+      "reportRound": null,
+      "details": "สัปดาห์ที่ 17 · วัน เวลา ห้อง และกรรมการของแต่ละกลุ่มให้ดูที่กำหนดสอบที่ได้รับมอบหมาย"
+    }
+  ]
+}

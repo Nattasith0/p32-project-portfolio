@@ -1,0 +1,60 @@
+{
+  "referenceVersion": "DEMO-REF-01",
+  "offerings": [
+    {
+      "course_offering_id": "DEMO-OFFERING-A",
+      "course_code": "DEMO-COURSE-A",
+      "period": {
+        "academic_year_id": "AY2569",
+        "term_id": "1"
+      }
+    },
+    {
+      "course_offering_id": "DEMO-OFFERING-B",
+      "course_code": "DEMO-COURSE-B",
+      "period": {
+        "academic_year_id": "AY2569",
+        "term_id": "1"
+      }
+    },
+    {
+      "course_offering_id": "DEMO-OFFERING-NEXT-TERM",
+      "course_code": "DEMO-COURSE-A",
+      "period": {
+        "academic_year_id": "AY2569",
+        "term_id": "2"
+      }
+    }
+  ],
+  "memberRefs": [
+    "DEMO-STUDENT-01"
+  ],
+  "advisorRefs": [
+    "DEMO-ADVISOR-01"
+  ],
+  "importedRecords": [
+    {
+      "source_record_id": "DEMO-RECORD-07",
+      "source_record_version": 1,
+      "data": {
+        "approval_status": "approved",
+        "proposal_version": 1,
+        "title": "โครงงานตัวอย่าง P32",
+        "approval_date": "2026-11-01",
+        "approved_document_ref": "DEMO-DOC-01",
+        "member_refs": [
+          "DEMO-STUDENT-01"
+        ],
+        "advisor_ref": "DEMO-ADVISOR-01",
+        "approved_project_id": "DEMO-PROJECT-07",
+        "course_offering_id": "DEMO-OFFERING-B"
+      },
+      "interface_id": "IF02",
+      "source_system": "P31",
+      "period": {
+        "academic_year_id": "AY2569",
+        "term_id": "1"
+      }
+    }
+  ]
+}

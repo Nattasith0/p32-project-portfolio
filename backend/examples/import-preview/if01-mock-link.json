@@ -1,0 +1,20 @@
+{
+  "schema_version": "mock-v1",
+  "interface_id": "IF01",
+  "source_system": "P1P2",
+  "batch_id": "DEMO-IF01-LINK",
+  "period": {
+    "academic_year_id": "AY2569",
+    "term_id": "1"
+  },
+  "records": [
+    {
+      "source_record_id": "DEMO-COURSE-LINK",
+      "source_record_version": 1,
+      "data": {
+        "course_offering_id": "DEMO-OFFERING-LINK",
+        "course_code": "DEMO-COURSE-LINK"
+      }
+    }
+  ]
+}

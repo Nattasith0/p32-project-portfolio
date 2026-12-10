@@ -1,5 +1,5 @@
-import App from '../App'
+import WorkspaceAccessPanel from '../components/reports/WorkspaceAccessPanel'
 
 export default function HomePage() {
-  return <App />
+  return <WorkspaceAccessPanel />
 }

@@ -71,3 +71,4 @@ test('retains allowlisted error metadata and never retries a failed mutation', a
     error.code === 'ROLE_CHANGE_BUSY' && error.requestId === auditId && !error.message.includes('private error'))
   assert.equal(mock.mock.callCount(), 2)
 })
+

@@ -1,43 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { getApiHealth } from '../../api/healthApi'
+import { startApiHealthMonitor, type ApiHealthState } from './apiHealthMonitor'
 
 export default function ApiStatus() {
-    const [apiState, setApiState] = useState({
-        status: 'loading',
-        message: '',
-    })
+    const [apiState, setApiState] = useState<ApiHealthState>({ status: 'loading', message: '' })
 
-    useEffect(() => {
-        const controller = new AbortController()
-
-        async function loadApiHealth() {
-            try {
-                const data = await getApiHealth(controller.signal)
-
-                if (!controller.signal.aborted) {
-                    setApiState({
-                        status: 'success',
-                        message: data.message,
-                    })
-                }
-            } catch {
-                if (!controller.signal.aborted) {
-                    setApiState({
-                        status: 'error',
-                        message: 'ยังไม่สามารถติดต่อบริการ P32 ได้',
-                    })
-                }
-            }
-        }
-
-        loadApiHealth()
-
-        return () => {
-            controller.abort()
-        }
-    }, [])
+    useEffect(() => startApiHealthMonitor(setApiState), [])
 
     if (apiState.status === 'loading') {
         return <p role="status">กำลังตรวจการเชื่อมต่อ...</p>

@@ -1,0 +1,11 @@
+{
+  "name": "p32-scoped-authorization-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test checks/report-access.service.mjs checks/project-access.repository.mjs checks/report-workflow-schema.mjs checks/report-submission.mjs checks/exam-certification-migration.mjs checks/plan14-migration.mjs checks/plan10-migration.mjs checks/system-logs-sql.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.15"
+  }
+}

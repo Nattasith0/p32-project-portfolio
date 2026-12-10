@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from 'react'
 import { getRoleCatalog, RoleCatalogApiError } from '../../api/rolesApi'
 import type { RoleDefinition } from '../../types/roles'
 import AdminUserLookup from './AdminUserLookup'
+import { PageHead } from '../ui/Kit'
 
 type CatalogState =
   | { status: 'loading' }
@@ -52,12 +53,15 @@ export default function RoleCatalog() {
   }
 
   return (
-    <section className="role-catalog" aria-labelledby={titleId}>
+    <section aria-labelledby={titleId}>
+      <PageHead id={titleId} title="รายการบทบาทของระบบ"><p>จัดการสิทธิ์</p></PageHead>
+      <div className="role-catalog">
+      {state.status === 'ready' && (
+        <AdminUserLookup catalog={state.roles} busy={changingRole} onBusyChange={setChangingRole}
+          onAccessLost={(status) => setState({ status })} />
+      )}
+      <div className="role-catalog__card">
       <header className="role-catalog__header">
-        <div>
-          <p className="role-catalog__eyebrow">จัดการสิทธิ์</p>
-          <h1 id={titleId}>รายการบทบาทของระบบ</h1>
-        </div>
         <button
           className="role-catalog__reload"
           type="button"
@@ -141,10 +145,8 @@ export default function RoleCatalog() {
             </>
           ))}
       </div>
-      {state.status === 'ready' && (
-        <AdminUserLookup catalog={state.roles} busy={changingRole} onBusyChange={setChangingRole}
-          onAccessLost={(status) => setState({ status })} />
-      )}
+      </div>
+      </div>
     </section>
   )
 }

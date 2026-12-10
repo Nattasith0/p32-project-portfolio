@@ -3,6 +3,8 @@ export type User = {
   userId: string
   username: string
   displayName: string
+  /** เวอร์ชันรูปโปรไฟล์จากบัญชีเดียวกัน null = ใช้ตัวย่อชื่อ; ไม่มีค่า = Backend ยังไม่เปิดโปรไฟล์ */
+  avatarVersion?: number | null
 }
 
 export type LoginInput = { username: string; password: string }

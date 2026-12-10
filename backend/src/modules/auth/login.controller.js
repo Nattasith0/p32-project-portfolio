@@ -5,6 +5,8 @@ export function createLoginController({
     sessionRepository,
     sessionCookie,
     loginCsrfCookie,
+    profileRepository,
+    recordLogin = async () => {},
     logger = console,
 }) {
     for (const [dependency, method] of [
@@ -36,6 +38,7 @@ export function createLoginController({
         })
 
         if (user === null) {
+            await recordLogin({ username: input.username, outcome: 'invalid_credentials', requestId: request.requestId })
             response.set('WWW-Authenticate', 'Session realm="P32"')
             return response.status(401).json({
                 code: 'INVALID_CREDENTIALS',
@@ -49,6 +52,7 @@ export function createLoginController({
             username: user.username,
             displayName: user.displayName,
         }
+        if (profileRepository !== undefined) safeUser.avatarVersion = await profileRepository.getAvatarVersion(user.userId)
         const existingCookies = response.getHeader('Set-Cookie')
         const previousCookies = Array.isArray(existingCookies)
             ? [...existingCookies]
@@ -59,6 +63,8 @@ export function createLoginController({
             // สร้าง session ใหม่ ไม่ใช้ session ID จาก client
             session = await sessionService.startSession({ userId: user.userId })
             const token = await jwtService.signSession(session)
+
+            await recordLogin({ username: user.username, outcome: 'success', requestId: request.requestId })
 
             loginCsrfCookie.clearChallengeCookie(response)
             sessionCookie.setSessionCookie(response, {

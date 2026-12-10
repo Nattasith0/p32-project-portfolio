@@ -68,6 +68,8 @@ export function createApiErrorHandler({ logger = console } = {}) {
                 : randomUUID()
 
         request.requestId = requestId
+        // ให้ตัวบันทึก log ของผู้ดูแลระบบอ่านชนิดและตำแหน่งของข้อผิดพลาด
+        request.failure = error
 
         response.set('X-Request-Id', requestId)
         response.set('Cache-Control', 'no-store')

@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { readFile } from 'node:fs/promises'
+import { createMockImportTools, isMockImportEnabled } from '../src/modules/imports/import-preview.mock.js'
 import { request as httpRequest } from 'node:http'
 import { createRoleRepository } from '../src/modules/roles/roles.repository.js'
 import { createRoleService } from '../src/modules/roles/roles.service.js'
@@ -28,6 +30,8 @@ const config = readAuthConfig({
   P32_CSRF_SECRET_HEX: '66'.repeat(32),
 })
 const CSRF_TOKEN = 'a'.repeat(43)
+const mockSnapshot = JSON.parse(await readFile(new URL('../examples/import-preview/reference-snapshot.json', import.meta.url), 'utf8'))
+const mockIf02 = JSON.parse(await readFile(new URL('../examples/import-preview/if02-mock.json', import.meta.url), 'utf8'))
 const AUDIT_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
 const FIXED_TIME = Date.parse('2026-11-03T05:00:00.987Z')
 
@@ -67,6 +71,7 @@ async function fixture(t, options = {}) {
     csrfCalls: 0,
     roleChanges: [],
     userSearches: [],
+    importWrites: 0,
     userRolesLookups: [],
     logs: [],
   }
@@ -93,7 +98,7 @@ async function fixture(t, options = {}) {
               : ['system_admin']
             : values[0] === actors.student.userId
               ? ['student']
-              : ['advisor', 'course_manager']
+              : (options.facultyRoles ?? ['advisor', 'course_manager'])
         return { rows: roles.map((role_code) => ({ role_code })) }
       }
       assert.match(sql, /FROM p32\.roles/)
@@ -145,7 +150,49 @@ async function fixture(t, options = {}) {
       },
     },
   })
+  const mockReceiptByBatch = new Map()
+  const mockImportedRecords = [...mockSnapshot.importedRecords]
+  const mockRepository = {
+    async hasActiveSystemAdmin(actor) { return actor === actors.admin.userId },
+    async findReceipt(identity) { return mockReceiptByBatch.get(identity.batchId) ?? null },
+    async readSnapshot() { return { ...mockSnapshot, importedRecords: mockImportedRecords } },
+    async insertConfirmation(confirmation) {
+      stats.importWrites += 1
+      mockReceiptByBatch.set(confirmation.batchId, { receiptId: AUDIT_ID, packageDigest: confirmation.packageDigest })
+      for (const record of confirmation.records) {
+        mockImportedRecords.push({
+          interface_id: confirmation.interfaceId, source_system: confirmation.sourceSystem,
+          source_record_id: record.sourceRecordId, source_record_version: record.sourceRecordVersion,
+          record_digest: record.recordDigest,
+        })
+      }
+      return AUDIT_ID
+    },
+  }
+  const withMockRepository = async (operation) => operation(mockRepository)
+  const mockImportTools = isMockImportEnabled({
+    environment: options.mockImportEnvironment ?? 'development',
+    enabled: options.allowMockImport ? 'true' : undefined,
+  }) ? createMockImportTools({ withReadRepository: withMockRepository, withTransaction: withMockRepository }) : undefined
+  const reportRepositories = options.enableReportMenu ? {
+    reportSubmissionRepository: {
+      async listProjects() { return { projects: [], nextCursor: null } },
+      async submitFirstReport() { assert.fail('Unexpected report submission') },
+      async getLatestReport() { assert.fail('Unexpected report lookup') },
+      async listHistory() { assert.fail('Unexpected report history lookup') },
+      async getVersionPdf() { assert.fail('Unexpected report PDF lookup') },
+      async submitRevision() { assert.fail('Unexpected report revision') },
+    },
+    advisorReportRepository: {
+      async listPending() { return { reports: [], nextCursor: null } },
+    },
+    courseManagerReportRepository: {
+      async listSigned() { return { reports: [], nextCursor: null } },
+    },
+  } : {}
   const dependencies = {
+    ...reportRepositories,
+    mockImportTools,
     webOrigin: config.webOrigin,
     requireSession,
     authorizationService,
@@ -221,7 +268,7 @@ async function fixture(t, options = {}) {
       async getCsrfToken() {
         stats.csrfCalls += 1
         assert.equal(
-          options.allowRoleChanges,
+          options.allowRoleChanges === true || options.allowMockImport === true,
           true,
           'Unexpected authenticated CSRF request in catalog fixture',
         )
@@ -258,9 +305,11 @@ async function fixture(t, options = {}) {
     method = 'GET',
     path = '/api/v1/admin/roles',
     body,
+    rawBody,
   } = {}) {
+    assert.ok(body === undefined || rawBody === undefined, 'Use a JSON object or raw JSON text')
     const requestHeaders = { ...headers }
-    const payload = body === undefined ? undefined : JSON.stringify(body)
+    const payload = rawBody ?? (body === undefined ? undefined : JSON.stringify(body))
     if (payload !== undefined) {
       requestHeaders['Content-Type'] = 'application/json'
       requestHeaders['Content-Length'] = Buffer.byteLength(payload)
@@ -313,6 +362,57 @@ function assertFailure(result, status, code) {
   assert.equal(result.headers['set-cookie'], undefined)
   assert.deepEqual(Object.keys(result.body).sort(), ['code', 'message', 'request_id'])
 }
+
+test('workspace access is private and returns assigned roles with enabled actions', async (t) => {
+  const options = { enableReportMenu: true }
+  const { send, stats } = await fixture(t, options)
+  const path = '/api/v1/report-menu'
+  assertFailure(await send({ path, cookieHeader: null }), 401, 'AUTH_REQUIRED')
+  assert.deepEqual(stats.roleLookups, [])
+
+  const cases = [
+    ['student', ['student'], ['student-report']],
+    ['faculty', ['advisor'], ['advisor-review']],
+    ['faculty', ['course_manager'], ['course-manager-review']],
+    ['faculty', ['advisor', 'course_manager'], ['advisor-review', 'course-manager-review']],
+    ['faculty', ['examiner', 'portfolio_viewer'], []],
+    ['faculty', [], []],
+    ['admin', ['system_admin'], []],
+  ]
+  for (const [actor, roles, items] of cases) {
+    options.facultyRoles = roles
+    const before = stats.roleLookups.length
+    const result = await send({ actor, path })
+    assert.equal(result.status, 200)
+    assert.equal(result.headers['cache-control'], 'no-store')
+    assert.deepEqual(result.body, { roles, items })
+    assert.deepEqual(stats.roleLookups.slice(before), [actors[actor].userId])
+  }
+})
+
+test('report menu reflects a role change and direct report URLs still enforce the role', async (t) => {
+  const options = { enableReportMenu: true, facultyRoles: ['course_manager'] }
+  const { send } = await fixture(t, options)
+  const path = '/api/v1/report-menu'
+  assert.deepEqual((await send({ actor: 'faculty', path, query: '?role=student' })).body, {
+    roles: ['course_manager'], items: ['course-manager-review'],
+  })
+  assertFailure(await send({ actor: 'faculty', path: '/api/v1/projects' }), 403, 'FORBIDDEN')
+  assertFailure(await send({ actor: 'student', path: '/api/v1/course-manager/reports' }), 403, 'FORBIDDEN')
+
+  options.facultyRoles = ['advisor']
+  assert.deepEqual((await send({ actor: 'faculty', path })).body, { roles: ['advisor'], items: ['advisor-review'] })
+  assertFailure(await send({ actor: 'faculty', path: '/api/v1/course-manager/reports' }), 403, 'FORBIDDEN')
+})
+
+test('workspace roles are still visible when report routes are disabled', async (t) => {
+  const { send, stats } = await fixture(t)
+  const result = await send({ actor: 'student', path: '/api/v1/report-menu' })
+  assert.equal(result.status, 200)
+  assert.equal(result.headers['cache-control'], 'no-store')
+  assert.deepEqual(result.body, { roles: ['student'], items: [] })
+  assert.deepEqual(stats.roleLookups, [actors.student.userId])
+})
 
 test('full app: system admin reads the selected inactive account and its public roles', async (t) => {
   const target = actors.faculty.userId
@@ -865,4 +965,162 @@ test('full app: search HEAD is protected and unsupported paths or methods never 
     404,
   )
   assert.equal(stats.userSearches.length, 1)
+})
+
+
+const MOCK_PREVIEW_PATH = '/api/v1/admin/imports/mock-preview'
+
+function sendMockPreview(send, changes = {}) {
+  return send({
+    method: 'POST',
+    path: MOCK_PREVIEW_PATH,
+    headers: { Origin: config.webOrigin, 'X-CSRF-Token': CSRF_TOKEN },
+    body: mockIf02,
+    ...changes,
+  })
+}
+
+test('full app: mock import preview is unavailable by default and in production', async (t) => {
+  const disabled = await fixture(t)
+  assertFailure(await sendMockPreview(disabled.send), 404, 'NOT_FOUND')
+
+  const production = await fixture(t, { allowMockImport: true, mockImportEnvironment: 'production' })
+  assertFailure(await sendMockPreview(production.send), 404, 'NOT_FOUND')
+  assert.equal(production.stats.authCalls, 0)
+  for (const { send } of [disabled, production]) {
+    assert.deepEqual((await send({ actor: 'admin', path: '/api/v1/report-menu' })).body.items, [])
+  }
+})
+
+test('full app: admin can preview a mock package with mixed row results', async (t) => {
+  const { send, stats } = await fixture(t, { allowMockImport: true })
+  assert.deepEqual((await send({ actor: 'admin', path: '/api/v1/report-menu' })).body.items, ['mock-import-preview'])
+  assert.deepEqual((await send({ actor: 'student', path: '/api/v1/report-menu' })).body.items, [])
+  const result = await sendMockPreview(send)
+  assert.equal(result.status, 200)
+  assert.equal(result.headers['cache-control'], 'no-store')
+  assert.equal(result.headers['set-cookie'], undefined)
+  assert.equal(result.body.batch.interfaceId, 'IF02')
+  assert.equal(result.body.canConfirm, false)
+  assert.deepEqual(result.body.rows.map((row) => row.status), [
+    'ready', 'pending', 'error', 'error', 'error', 'error', 'already_imported',
+  ])
+  assert.equal(stats.csrfCalls, 1)
+  assert.deepEqual(stats.roleChanges, [])
+})
+
+test('full app: mock preview checks Origin, session, system admin and CSRF before the body', async (t) => {
+  const { send, stats } = await fixture(t, { allowMockImport: true })
+  const body = { invalid: true }
+  assertFailure(await sendMockPreview(send, { headers: {}, body }), 403, 'ORIGIN_NOT_ALLOWED')
+  assertFailure(await sendMockPreview(send, { cookieHeader: null, body }), 401, 'AUTH_REQUIRED')
+  assertFailure(await sendMockPreview(send, { actor: 'student', body }), 403, 'FORBIDDEN')
+  assertFailure(await sendMockPreview(send, { headers: { Origin: config.webOrigin }, body }), 403, 'CSRF_INVALID')
+  assert.equal(stats.csrfCalls, 0)
+  assertFailure(await sendMockPreview(send, { body }), 400, 'INVALID_MOCK_BATCH')
+  assert.equal(stats.csrfCalls, 1)
+})
+
+test('full app: mock preview reuses JSON media type and size guards', async (t) => {
+  const { send } = await fixture(t, { allowMockImport: true })
+  assertFailure(await sendMockPreview(send, { body: undefined }), 415, 'UNSUPPORTED_MEDIA_TYPE')
+  assertFailure(await sendMockPreview(send, { body: { payload: 'x'.repeat(16 * 1024) } }), 413, 'PAYLOAD_TOO_LARGE')
+})
+
+
+const MOCK_CONFIRM_PATH = '/api/v1/admin/imports/mock-confirm'
+
+function confirmMock(send, batch, fingerprint, changes = {}) {
+  return send({
+    method: 'POST', path: MOCK_CONFIRM_PATH, body: batch,
+    headers: {
+      Origin: config.webOrigin, 'X-CSRF-Token': CSRF_TOKEN, 'X-Preview-Fingerprint': fingerprint,
+    },
+    ...changes,
+  })
+}
+
+test('full app: mock confirmation returns a receipt and replays the same package', async (t) => {
+  const { send, stats } = await fixture(t, { allowMockImport: true })
+  const ready = { ...mockIf02, records: [mockIf02.records[0]] }
+  const checked = await sendMockPreview(send, { body: ready })
+  assert.equal(checked.status, 200)
+  assert.match(checked.body.previewFingerprint, /^[0-9a-f]{64}$/)
+  assert.equal(checked.body.receiptId, null)
+  const result = await confirmMock(send, ready, checked.body.previewFingerprint)
+  assert.equal(result.status, 200)
+  assert.equal(result.headers['cache-control'], 'no-store')
+  assert.deepEqual(result.body, { receiptId: AUDIT_ID, replayed: false })
+  const replay = await confirmMock(send, ready, checked.body.previewFingerprint)
+  assert.deepEqual(replay.body, { receiptId: AUDIT_ID, replayed: true })
+  const reopened = await sendMockPreview(send, { body: ready })
+  assert.equal(reopened.body.receiptId, AUDIT_ID)
+  assert.equal(reopened.body.rows[0].status, 'already_imported')
+  assert.equal(reopened.body.previewFingerprint, null)
+  const conflict = { ...ready, records: [{ ...ready.records[0], data: { ...ready.records[0].data, title: 'changed' } }] }
+  assertFailure(await confirmMock(send, conflict, checked.body.previewFingerprint), 409, 'BATCH_ID_CONFLICT')
+  assert.equal(stats.importWrites, 1)
+})
+
+test('full app: mock confirmation rejects missing, blocked and stale previews', async (t) => {
+  const { send, stats } = await fixture(t, { allowMockImport: true })
+  const fingerprint = 'a'.repeat(64)
+  assertFailure(await confirmMock(send, mockIf02, ''), 400, 'INVALID_CONFIRMATION_INPUT')
+  assertFailure(await confirmMock(send, mockIf02, fingerprint), 409, 'IMPORT_NOT_READY')
+  assertFailure(await confirmMock(send, { ...mockIf02, records: [mockIf02.records[0]] }, fingerprint), 409, 'PREVIEW_CHANGED')
+  assert.equal(stats.importWrites, 0)
+})
+
+test('full app: mock confirmation rejects student, missing CSRF and disabled modes', async (t) => {
+  const active = await fixture(t, { allowMockImport: true })
+  const fingerprint = 'a'.repeat(64)
+  assertFailure(await confirmMock(active.send, mockIf02, fingerprint, { actor: 'student' }), 403, 'FORBIDDEN')
+  assertFailure(await confirmMock(active.send, mockIf02, fingerprint, { headers: { Origin: config.webOrigin } }), 403, 'CSRF_INVALID')
+  assert.equal(active.stats.importWrites, 0)
+
+  const disabled = await fixture(t)
+  assertFailure(await confirmMock(disabled.send, mockIf02, fingerprint), 404, 'NOT_FOUND')
+  const production = await fixture(t, { allowMockImport: true, mockImportEnvironment: 'production' })
+  assertFailure(await confirmMock(production.send, mockIf02, fingerprint), 404, 'NOT_FOUND')
+})
+
+
+test('full app: direct JSON and a local IF01 file share preview, digest and receipt', async (t) => {
+  const { send, stats } = await fixture(t, { allowMockImport: true })
+  const rawBody = await readFile(new URL('../examples/import-preview/if01-mock.json', import.meta.url), 'utf8')
+  const batch = JSON.parse(rawBody)
+  const direct = await sendMockPreview(send, { body: batch })
+  const fromFile = await sendMockPreview(send, { body: undefined, rawBody })
+  assert.equal(direct.status, 200)
+  assert.equal(fromFile.status, 200)
+  assert.deepEqual(fromFile.body, direct.body)
+  assert.equal(direct.body.canConfirm, true)
+
+  const { previewFingerprint } = direct.body
+  const confirmed = await confirmMock(send, undefined, previewFingerprint, { rawBody })
+  assert.equal(confirmed.status, 200)
+  assert.deepEqual(confirmed.body, { receiptId: AUDIT_ID, replayed: false })
+
+  const repeated = await confirmMock(send, batch, previewFingerprint)
+  assert.equal(repeated.status, 200)
+  assert.deepEqual(repeated.body, { receiptId: AUDIT_ID, replayed: true })
+  assert.equal(stats.importWrites, 1)
+})
+
+test('full app: direct JSON and a local IF02 file reject the same mixed package', async (t) => {
+  const { send, stats } = await fixture(t, { allowMockImport: true })
+  const rawBody = await readFile(new URL('../examples/import-preview/if02-mock.json', import.meta.url), 'utf8')
+  const fromFile = await sendMockPreview(send, { body: undefined, rawBody })
+  const direct = await sendMockPreview(send, { body: JSON.parse(rawBody) })
+  assert.equal(fromFile.status, 200)
+  assert.equal(direct.status, 200)
+  assert.deepEqual(fromFile.body, direct.body)
+  assert.equal(fromFile.body.canConfirm, false)
+  assert.equal(fromFile.body.previewFingerprint, null)
+
+  const fingerprint = 'a'.repeat(64)
+  assertFailure(await confirmMock(send, undefined, fingerprint, { rawBody }), 409, 'IMPORT_NOT_READY')
+  assertFailure(await confirmMock(send, JSON.parse(rawBody), fingerprint), 409, 'IMPORT_NOT_READY')
+  assertFailure(await sendMockPreview(send, { body: undefined, rawBody: '{"records":' }), 400, 'INVALID_JSON')
+  assert.equal(stats.importWrites, 0)
 })

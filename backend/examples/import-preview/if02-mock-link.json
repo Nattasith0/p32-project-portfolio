@@ -1,0 +1,29 @@
+{
+  "schema_version": "mock-v1",
+  "interface_id": "IF02",
+  "source_system": "P31",
+  "batch_id": "DEMO-IF02-LINK",
+  "period": {
+    "academic_year_id": "AY2569",
+    "term_id": "1"
+  },
+  "records": [
+    {
+      "source_record_id": "DEMO-PROJECT-LINK-SOURCE",
+      "source_record_version": 1,
+      "data": {
+        "approved_project_id": "DEMO-PROJECT-LINK",
+        "approval_status": "approved",
+        "proposal_version": 1,
+        "title": "โครงงานทดสอบอ้างรายวิชาจาก IF01",
+        "approval_date": "2026-11-01",
+        "approved_document_ref": "DEMO-DOC-LINK",
+        "member_refs": [
+          "DEMO-STUDENT-01"
+        ],
+        "advisor_ref": "DEMO-ADVISOR-01",
+        "course_offering_id": "DEMO-OFFERING-LINK"
+      }
+    }
+  ]
+}

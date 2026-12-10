@@ -15,7 +15,7 @@ export function createAuthorizationService({ authorizationRepository } = {}) {
   }
 
   // userId มาจากตัวตนที่ตรวจแล้ว; allowedRoles เป็นกฎที่ Backend กำหนด
-  async function hasAnyRole({ userId, allowedRoles } = {}) {
+  async function getMatchingRoles({ userId, allowedRoles } = {}) {
     if (
       typeof userId !== 'string' ||
       userId.length !== 36 ||
@@ -45,8 +45,12 @@ export function createAuthorizationService({ authorizationRepository } = {}) {
       throw new TypeError('Invalid role lookup result')
     }
 
-    return roles.some((role) => allowed.has(role))
+    return [...allowed].filter((role) => roles.includes(role))
   }
 
-  return { hasAnyRole }
+  async function hasAnyRole(input) {
+    return (await getMatchingRoles(input)).length > 0
+  }
+
+  return { hasAnyRole, getMatchingRoles }
 }

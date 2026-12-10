@@ -17,7 +17,13 @@ function readSecret(env, name) {
     return value
 }
 
-function readWebOrigin(value, environment) {
+function isPrivateIpv4(host) {
+    const p = host.split('.').map(Number)
+    return p.length === 4 && p.every((x) => Number.isInteger(x) && x >= 0 && x <= 255) &&
+        (p[0] === 10 || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) || (p[0] === 192 && p[1] === 168))
+}
+
+function readWebOrigin(value, environment, allowLanHttp) {
     if (typeof value !== 'string') {
         throw new TypeError('P32_WEB_ORIGIN is required')
     }
@@ -45,11 +51,11 @@ function readWebOrigin(value, environment) {
         !secure &&
         (
             environment === 'production' ||
-            !LOOPBACK_HOSTS.has(url.hostname)
+            (!LOOPBACK_HOSTS.has(url.hostname) && !(environment === 'development' && allowLanHttp === 'true' && isPrivateIpv4(url.hostname)))
         )
     ) {
         throw new TypeError(
-            'HTTP is allowed only for local development or tests'
+            'HTTP requires loopback, or explicitly enabled private IPv4 in development'
         )
     }
 
@@ -76,7 +82,7 @@ export function readAuthConfig(env) {
         throw new TypeError('JWT and CSRF secrets must be different')
     }
 
-    const origin = readWebOrigin(env.P32_WEB_ORIGIN, environment)
+    const origin = readWebOrigin(env.P32_WEB_ORIGIN, environment, env.P32_ALLOW_LAN_HTTP)
     const secure = origin.protocol === 'https:'
 
     return {

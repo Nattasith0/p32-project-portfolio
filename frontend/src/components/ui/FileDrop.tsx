@@ -1,0 +1,29 @@
+'use client'
+
+import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react'
+import styles from './Kit.module.css'
+
+// ช่องแนบไฟล์แบบกรอบเส้นประ ตัว input จริงคลุมทั้งกรอบ จึงยังคลิก ลากวาง ใช้คีย์บอร์ด และตรวจ required ตามเดิม
+export default function FileDrop({ onChange, accept = '.pdf,application/pdf', hint = 'เลือกไฟล์ PDF (ไม่เกิน 5 MiB)', ...props }:
+  InputHTMLAttributes<HTMLInputElement> & { hint?: string; ref?: React.Ref<HTMLInputElement> }) {
+  const [name, setName] = useState('')
+  const box = useRef<HTMLSpanElement>(null)
+
+  // form.reset() ล้างไฟล์โดยไม่ยิง change จึงต้องล้างชื่อที่แสดงตาม
+  useEffect(() => {
+    const form = box.current?.closest('form')
+    const clear = () => setName('')
+    form?.addEventListener('reset', clear)
+    return () => form?.removeEventListener('reset', clear)
+  }, [])
+
+  return (
+    <span ref={box} className={styles.drop} data-chosen={name !== ''}>
+      <input {...props} type="file" accept={accept} onChange={(event) => {
+        setName(event.currentTarget.files?.[0]?.name ?? '')
+        onChange?.(event)
+      }} />
+      <span aria-hidden="true">{name || hint}</span>
+    </span>
+  )
+}

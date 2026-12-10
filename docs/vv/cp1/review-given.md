@@ -21,7 +21,7 @@
 - เอกสารที่ตรวจ (ไฟล์ ฉบับ และ tag หรือ commit): SRS-T12.pdf ฉบับ 1.0 (6 ธ.ค. 2569) · tag: [srs-v1.0](https://github.com/Kanthichx/hong-cha-hug-me/releases/tag/srs-v1.0) · commit: `968a4e7ce541c8a6450d44bbededab83b8eabfc0` · [ไฟล์ PDF ณ commit ที่อ้างอิง](https://github.com/Kanthichx/hong-cha-hug-me/blob/968a4e7ce541c8a6450d44bbededab83b8eabfc0/docs/srs/SRS-T12.pdf)
 - ขอบเขตที่ตรวจ (หัวข้อและรหัสความต้องการ): F-08 และ F-09 (FR-08.01–FR-09.06) ตามส่วนเสี่ยงข้อแรกใน V&V Profile หัวข้อ 5 ของ T12 · NFR-01–NFR-12 (บทที่ 6) · RTM แถว FR-08.01–FR-09.06 · ทั้งเอกสารแบบผ่านตาด้วย Q10 Q14 Q15 (NFR-02, 04, 05, 06 ตรวจแล้วไม่พบข้อบกพร่อง · NFR-08 อยู่ในคำถามข้อ 3)
 - วันที่ เวลาเตรียมตัวรวม และเวลาประชุมรวมผล: 9/12/69 13.00 น.-15.30 น.
-- issue ที่ส่งผลให้ทีมเจ้าของ (ลิงก์): 
+- issue ที่ส่งผลให้ทีมเจ้าของ (ลิงก์): [T12 #1: ผลการตรวจจากทีม T11](https://github.com/Kanthichx/hong-cha-hug-me/issues/1)
 
 ## 2. ผู้ร่วมตรวจและบทบาท
 

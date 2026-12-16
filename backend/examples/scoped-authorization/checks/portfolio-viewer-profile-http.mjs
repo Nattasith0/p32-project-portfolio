@@ -6,7 +6,7 @@ import { createPortfolioRepository } from '../../../src/modules/portfolio/portfo
 import { createPortfolioViewerRepository } from '../../../src/modules/portfolio/portfolio-viewer.repository.js'
 import { createProfileRepository } from '../../../src/modules/profile/profile.repository.js'
 import { addUser, createFixtureDatabase, id } from './support/fixture-database.mjs'
-import { startHttpApp, webOrigin } from './support/http-app.mjs'
+import { startHttpApp } from './support/http-app.mjs'
 
 // PLAN-11/18 + โปรไฟล์บัญชี: ตรวจผ่าน Express จริง session/CSRF จริง และฐานข้อมูลที่ลง migration ครบ
 const [ownerA, ownerB, advisor, viewer, viewerNoStatus, admin, outsider] = [1, 2, 3, 4, 5, 6, 7].map(id)

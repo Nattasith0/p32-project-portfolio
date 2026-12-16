@@ -518,7 +518,7 @@ function AdvisorRequests() {
   const id = useId()
   return (
     <>
-      <div className={styles.projectPicker}>
+      <div className={`${styles.projectPicker} ${focus.viewPicker}`}>
         <label htmlFor={id}>รายการที่แสดง</label>{' '}
         <select id={id} className={fields.control} value={view} onChange={(event) => { if (confirmDiscard()) setView(event.target.value as AdvisorView) }}>
           <option value="pending">รอฉันพิจารณา</option>

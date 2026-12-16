@@ -22,6 +22,7 @@ function Shell({ user, access, activeRole, pathname, logout, notifications, onOp
   const { confirmDiscard } = useWorkspaceDraft()
   const menu = useRef<HTMLDialogElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
+  const sectionNav = useRef<HTMLElement>(null)
   const id = useId()
   const menuId = id + '-menu'
   const links = access && activeRole ? focusLinks(access, activeRole) : []
@@ -36,6 +37,15 @@ function Shell({ user, access, activeRole, pathname, logout, notifications, onOp
   )
 
   useEffect(() => { menu.current?.close() }, [pathname])
+  // จอแคบ: เลื่อนแถบเมนูย่อยให้เห็นแท็บของหน้าปัจจุบัน โดยไม่เลื่อนหน้าในแนวตั้ง
+  useEffect(() => {
+    const nav = sectionNav.current
+    const current = nav?.querySelector('[aria-current=page]')
+    if (!nav || !current) return
+    const tab = current.getBoundingClientRect()
+    const bar = nav.getBoundingClientRect()
+    if (tab.left < bar.left || tab.right > bar.right) nav.scrollLeft += tab.left - bar.left - (bar.width - tab.width) / 2
+  }, [pathname, section?.links.length])
   useEffect(() => {
     const media = window.matchMedia('(min-width: 900px)')
     const close = () => { if (media.matches) menu.current?.close() }
@@ -81,7 +91,7 @@ function Shell({ user, access, activeRole, pathname, logout, notifications, onOp
         <button type="button" ref={menuButton} className={styles.menuButton} aria-haspopup="dialog" aria-controls={menuId} onClick={() => menu.current?.showModal()}><AppIcon name="menu" /><span>เมนู</span></button>
       </header>
       {section && section.links.length > 1 && (
-        <nav className={styles.navigation} aria-label={'เมนู' + section.label}>
+        <nav ref={sectionNav} className={styles.navigation} aria-label={'เมนู' + section.label}>
           {section.links.map(({ href, title, short }) => <Link key={href} href={href} title={title}
             aria-current={href === pathname ? 'page' : undefined}>{short}</Link>)}
         </nav>

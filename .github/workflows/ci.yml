@@ -1,0 +1,90 @@
+# PLAN-36 / D09: ตรวจทุก pull request และทุก push เข้า branch หลัก
+# ใช้เฉพาะ fixture ในโค้ด ไม่มี secret ไม่เชื่อมฐานข้อมูลหรือบริการจริง
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [project-structure]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  lint:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.4
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - name: Lint frontend
+        run: npm run lint
+        working-directory: frontend
+      # Backend ใช้ oxlint ตัวเดียวกับ Frontend ไม่ต้องเพิ่มแพ็กเกจ
+      - name: Lint backend
+        shell: bash
+        run: ./frontend/node_modules/.bin/oxlint -c backend/.oxlintrc.json backend/src backend/scripts backend/test backend/migrations backend/examples --ignore-pattern '**/node_modules/**'
+
+  backend-test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.4
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            backend/examples/scoped-authorization/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      - run: npm ci
+        working-directory: backend/examples/scoped-authorization
+      - name: Unit and route tests
+        run: npm test
+        working-directory: backend
+      - name: Permission and workflow tests (PGlite)
+        shell: bash
+        run: node --test backend/examples/scoped-authorization/checks/*.mjs
+      - name: IF03 delivery check
+        run: node backend/examples/if03-export/check-delivery.js
+
+  frontend:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.4
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm test
+        working-directory: frontend
+      # typecheck ต้องจบก่อน build เพราะเขียน .next ร่วมกัน
+      - run: npm run typecheck
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend

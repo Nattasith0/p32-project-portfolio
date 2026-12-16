@@ -1,4 +1,5 @@
 import express from 'express'
+import { securityHeaders } from './middleware/security-headers.middleware.js'
 import { healthRouter } from './modules/health/health.routes.js'
 import { createAuthRouter } from './modules/auth/auth.routes.js'
 import { createErrorRecorder, createLoginRecorder } from './modules/logs/system-log.recorder.js'
@@ -71,6 +72,7 @@ export function createApp({
     const app = express()
 
     app.disable('x-powered-by')
+    app.use(securityHeaders)
 
     // ทุกคำขอมี request ID ก่อนเข้า routes
     app.use(requestContext)

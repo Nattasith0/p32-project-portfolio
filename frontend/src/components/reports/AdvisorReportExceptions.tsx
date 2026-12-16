@@ -57,6 +57,12 @@ function errorMessage(error: unknown) {
   return 'ยืนยันผลไม่ได้ กรุณาโหลดข้อมูลล่าสุดก่อนลองอีกครั้ง'
 }
 
+// โหลดรายการไม่สำเร็จยังไม่มีการบันทึกใด จึงไม่ใช้ข้อความ "ยืนยันผลไม่ได้"
+function loadErrorMessage(error: unknown) {
+  return [401, 403, 404].includes(statusOf(error) ?? 0)
+    ? errorMessage(error) : 'โหลดรายการข้อยกเว้นไม่สำเร็จ กรุณาโหลดข้อยกเว้นล่าสุดอีกครั้ง'
+}
+
 const itemLabel = (baseVersion: number) => baseVersion === 0 ? 'ฉบับแรก' : `ฉบับแก้ของฉบับ ${baseVersion}`
 
 const readForm = (event: FormEvent<HTMLFormElement>) => {
@@ -258,7 +264,7 @@ export default function AdvisorReportExceptions() {
       <div className={styles.workspace}>
         {notice && <p role="status">{notice}</p>}
         {message && <p role="alert" className={styles.error}>{message}</p>}
-        {failure !== null && !message && <p role="alert" className={styles.error}>{errorMessage(failure)}</p>}
+        {failure !== null && !message && <p role="alert" className={styles.error}>{loadErrorMessage(failure)}</p>}
         {statusOf(failure) === 401 && <a href="/">เข้าสู่ระบบอีกครั้ง</a>}
         {!page && failure === null && <p role="status">กำลังโหลดโครงงานในความดูแล…</p>}
         {page && page.projects.length === 0 && <p>ไม่มีโครงงานที่คุณเป็นที่ปรึกษา</p>}

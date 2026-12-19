@@ -1584,7 +1584,7 @@ test('scopes course offerings and protects announcement writes by assignment, or
   await assert.rejects(database.query('SELECT * FROM p32.course_content_scope($1, NULL)', [manager]), { code: '42501' })
 })
 
-test('publishes, edits and archives a scoped announcement without losing the audit history', async () => {
+test('TC02 publishes, edits and archives a scoped announcement without losing the audit history', async () => {
   const path = `/${id(11)}/announcements`
   const original = { title: 'กำหนดส่งงาน', content: 'แจ้งกำหนดส่งฉบับแรก' }
   const created = await courseRequest(path, { method: 'POST', body: original })
@@ -1706,7 +1706,7 @@ test('validates dates and allows only assigned managers to write the course sche
   await assert.rejects(database.query('SELECT * FROM p32.course_schedule_revisions'), { code: '42501' })
 })
 
-test('shows active Bangkok-date events and records edit and cancellation history', async () => {
+test('TC02 shows active Bangkok-date events and records edit and cancellation history', async () => {
   const path = `/${id(11)}/schedule`
   const { today } = await (await courseRequest(path)).json()
   const shift = (days) => new Date(Date.parse(today + 'T00:00:00Z') + days * 86400000).toISOString().slice(0, 10)
@@ -1794,7 +1794,7 @@ test('requires origin, a student session and CSRF before accepting a report', as
   await assertFailure({ headers: { 'X-CSRF-Token': 'b'.repeat(43) } }, 403, 'CSRF_INVALID')
 })
 
-test('validates the project identifier and bounded PDF body', async () => {
+test('AC-CFR-03 validates the project identifier and bounded PDF body', async () => {
   await assertFailure({ project: 'bad-id' }, 400, 'INVALID_PROJECT_ID')
   await assertFailure({ headers: { 'Content-Type': 'text/plain' } }, 415, 'UNSUPPORTED_MEDIA_TYPE')
   await assertFailure({ body: Buffer.from('not a PDF') }, 400, 'INVALID_REPORT_PDF')
@@ -1891,7 +1891,7 @@ test('only the assigned advisor can see and download the latest pending report',
   assert.deepEqual(await readCheckedPrivateFile(file), pdf)
 })
 
-test('requests changes only once, stores feedback without a signature and removes the report from the queue', async () => {
+test('TC05 requests changes only once, stores feedback without a signature and removes the report from the queue', async () => {
   const path = `/${groupA}/report-rounds/1/versions/1`
   const beforeReturn = await studentReportRequest('/1/revisions', { body: pdf })
   assert.equal(beforeReturn.status, 409)
@@ -1952,7 +1952,7 @@ function studentReportRequest(path, { actor = student, project = groupA, round =
   })
 }
 
-test('exposes latest feedback to student members without exposing files or review evidence', async () => {
+test('TC03 exposes latest feedback to student members without exposing files or review evidence', async () => {
   const denied = await studentReportRequest('/latest', { actor: otherStudent })
   assert.equal(denied.status, 404)
   assert.equal((await denied.json()).code, 'REPORT_NOT_FOUND')
@@ -1968,7 +1968,7 @@ test('exposes latest feedback to student members without exposing files or revie
   })
 })
 
-test('resubmits the returned version once, preserves history and queues the new unsigned version', async () => {
+test('TC03 resubmits the returned version once, preserves history and queues the new unsigned version', async () => {
   const revisedPdf = Buffer.from('%PDF-1.7\nrevised fixture\n%%EOF\n')
   const options = { body: revisedPdf }
   for (const [path, settings, status, code] of [
@@ -2051,7 +2051,7 @@ function managerRequest(path = '', actor = manager) {
   })
 }
 
-test('withholds the report even if an approval reference exists without a signed PDF', async () => {
+test('TC05 AC-05-01 withholds the report even if an approval reference exists without a signed PDF', async () => {
   const path = `${signedReportPath}/pdf`
   assert.deepEqual(await (await managerRequest()).json(), { reports: [], nextCursor: null })
   const unsigned = await managerRequest(path)
@@ -2085,7 +2085,7 @@ test('withholds the report even if an approval reference exists without a signed
   }
 })
 
-test('accepts one signed approval from the assigned advisor for the pending version', async () => {
+test('TC05 accepts one signed approval from the assigned advisor for the pending version', async () => {
   const revisedPdf = Buffer.from('%PDF-1.7\nrevised fixture\n%%EOF\n')
   for (const [options, status, code] of [
     [{ actor: otherAdvisor }, 404, 'REPORT_NOT_FOUND'],
@@ -2196,7 +2196,7 @@ test('requires course assignment, the signed version, Origin, CSRF and valid rev
   assert.equal(reports[0].reviewedAt, null)
 })
 
-test('records one review and keeps the advisor approval and signed PDF intact', async () => {
+test('TC05 records one review and keeps the advisor approval and signed PDF intact', async () => {
   const feedback = 'ตรวจรายละเอียดครบแล้ว'
   const results = await Promise.all([
     managerReviewRequest({ body: { feedback: `  ${feedback}  ` } }),
@@ -2627,7 +2627,7 @@ test('keeps submissions, corrections, signed PDFs and reviews isolated in rounds
   assert.deepEqual(await readHistory(1), roundOneBefore)
 })
 
-test('downloads Thai XLSX status only for the assigned offering and selected round', async () => {
+test('AC-CFR-01 downloads Thai XLSX status only for the assigned offering and selected round', async () => {
   const pathname = '/submission-status.xlsx?offeringId='
   const path = pathname + id(11) + '&round=2'
   assert.equal((await managerRequest(path, null)).status, 401)
@@ -2751,7 +2751,7 @@ async function asMigrator(operation) {
   }
 }
 
-test('HIST-03 serves every original and signed report version of the member group in rounds 1–3', async () => {
+test('TC03 TC18 AC-03-01 AC-03-02 HIST-03 serves every original and signed report version of the member group in rounds 1–3', async () => {
   const fileRequest = (project, round, version, kind, actor) => studentReportRequest(
     '/' + version + '/' + kind, { actor, project, round },
   )
@@ -2956,7 +2956,7 @@ test('HIST-03 serves every original and signed report version of the member grou
   await reinstalled.arrayBuffer()
 })
 
-test('HIST-01/04 serves every continuation form and decision evidence version of the member group', async () => {
+test('TC18 HIST-01/04 serves every continuation form and decision evidence version of the member group', async () => {
   const fixture = (label) => Buffer.from('%PDF-1.7\n' + label + '\n%%EOF\n')
   const path = `/projects/${groupB}`
   const submitVersion = (label, previousRequestId) => continuationRequest('student', path, {
@@ -3138,7 +3138,7 @@ test('HIST-01/04 serves every continuation form and decision evidence version of
   assert.deepEqual(await readCheckedPrivateFile(restored), fixture('continuation v1 evidence'))
 })
 
-test('HIST-01/04 serves every exam request file and eligibility evidence version of the member group', async () => {
+test('TC18 AC-18-01 HIST-01/04 serves every exam request file and eligibility evidence version of the member group', async () => {
   const fixture = (label) => Buffer.from('%PDF-1.7\n' + label + '\n%%EOF\n')
   const kinds = ['form', 'manuscript', 'supporting']
   // โครงงานใหม่ของ otherStudent ในรายวิชาเดียวกับ manager เพื่อไม่พึ่งคำขอสอบจาก test ก่อนหน้า
@@ -3413,7 +3413,7 @@ async function createPassedWithRevisions(project, label) {
   })
 }
 
-test('HIST-01/04 serves every exam correction version with item reviews to the scoped roles', async () => {
+test('TC18 HIST-01/04 serves every exam correction version with item reviews to the scoped roles', async () => {
   const fixture = (label) => Buffer.from('%PDF-1.7\n' + label + '\n%%EOF\n')
   const project = id(43)
   const requestId = await createPassedWithRevisions(project, 'CORR-HIST')
@@ -3624,7 +3624,7 @@ test('HIST-01/04 serves every exam correction version with item reviews to the s
   assert.deepEqual(secondPage.versions.map(({ checks }) => checks[0].note), ['แก้ฉบับ 2', 'แก้ฉบับ 1'])
 })
 
-test('HIST-01/04 serves every thesis version with checklist, endorsement and binding decision to the scoped roles', async () => {
+test('TC18 AC-18-01 HIST-01/04 serves every thesis version with checklist, endorsement and binding decision to the scoped roles', async () => {
   const fixture = (label) => Buffer.from('%PDF-1.7\n' + label + '\n%%EOF\n')
   const project = id(45)
   const requestId = await createPassedWithRevisions(project, 'THESIS-HIST')
@@ -3896,7 +3896,7 @@ test('HIST-01/04 serves every thesis version with checklist, endorsement and bin
   }
 })
 
-test('HIST-01/04/05 serves every appointment evidence revision to current members only', async () => {
+test('TC18 HIST-01/04/05 serves every appointment evidence revision to current members only', async () => {
   const fixture = (label) => Buffer.from('%PDF-1.7\nappointment ' + label + '\n%%EOF\n')
   // โครงงานใหม่ที่ otherStudent เป็นสมาชิกและ advisor เป็นที่ปรึกษา พร้อมคำขอสอบที่มีสิทธิ์สอบแต่ยังไม่มีผลสอบ
   const project = id(47)
@@ -4246,7 +4246,7 @@ test('FR09 / AC-09-01 requires two internal members apart from chair and advisor
   await assert.rejects(database.query('SELECT affiliation FROM p32.exam_schedule_members'), { code: '42501' })
 })
 
-test('HIST-04 attaches the stored submitter, advisor reviewer and review time to each report version', async () => {
+test('TC18 HIST-04 attaches the stored submitter, advisor reviewer and review time to each report version', async () => {
   const project = id(1101)
   const historyPath = (round, query = '') => `${baseUrl}/api/v1/projects/${project}/report-rounds/${round}/versions/history${query}`
   const read = async (round, query = '', actor = otherStudent) => {
@@ -4349,7 +4349,7 @@ test('HIST-04 attaches the stored submitter, advisor reviewer and review time to
   assert.equal((await read(1)).versions.find(({ versionNumber }) => versionNumber === 22).submittedByName, examStudent)
 })
 
-test('HIST-05 pages continuation history without gaps and keeps each version, file and permission', async () => {
+test('TC18 HIST-05 pages continuation history without gaps and keeps each version, file and permission', async () => {
   const [project, sideProject, otherTermProject] = [id(1201), id(1202), id(1203)]
   const bytes = (label) => Buffer.from('%PDF-1.7\ncontinuation paging ' + label + '\n%%EOF\n')
   const at = (version) => new Date(Date.UTC(2026, 8, 1, 0, version)).toISOString()
@@ -4966,7 +4966,7 @@ test('PLAN-12 FR-02.04/05 lets only the assigned manager keep ordered report win
   await expectCode(await readWindows(termA, ''), 401, 'AUTH_REQUIRED')
 })
 
-test('PLAN-12 AC-04-01 accepts from the opening instant up to but not including the closing instant', async () => {
+test('TC04 PLAN-12 AC-04-01 accepts from the opening instant up to but not including the closing instant', async () => {
   await setReportClock(shiftMs(rounds[1].opensAt, -1))
   await expectCode(await send(lateProject, 1, student, 'r1v1'), 409, 'REPORT_WINDOW_NOT_OPEN')
   assert.equal(await countVersions(lateProject), 0)
@@ -5000,7 +5000,7 @@ test('PLAN-12 AC-04-01 accepts from the opening instant up to but not including 
   assert.deepEqual(closed.versions.map((item) => item.versionNumber), [1])
 })
 
-test('PLAN-12 AC-04-02 receives backlog and revisions through a later open window keeping the source round', async () => {
+test('TC04 PLAN-12 AC-04-02 receives backlog and revisions through a later open window keeping the source round', async () => {
   const instant = bangkok('2027-01-10T13:30:00')
   await setReportClock(instant)
   const before = (await history(lateProject, 1, student)).receiving.next
@@ -5081,7 +5081,7 @@ const advisedProject = async (project, actor = advisor) => {
   return (await response.json()).projects.find((item) => item.projectId === project)
 }
 
-test('PLAN-12 AC-04-03 accepts after round 3 only the item covered by the current advisor exception', async () => {
+test('TC04 PLAN-12 AC-04-03 accepts after round 3 only the item covered by the current advisor exception', async () => {
   await setReportClock(shiftMs(rounds[3].closesAt, -1))
   await expectCode(await grantException(lateProject, 2, exceptionBody(0)), 409, 'REPORT_EXCEPTION_NOT_AVAILABLE')
   await expectCode(await returnReport(lateProject, 2, 1), 204)
@@ -6745,7 +6745,7 @@ test('PLAN-15 keeps history pages, cursors, review queues and the document hub i
     }
 
     // คิวที่ปรึกษา คิวผู้ดูแล และหน้ารวมเอกสารต้องตรงกับประวัติของฉบับเดียวกัน
-    const find = async (read, round, key) => {
+    const find = async (read, round) => {
       for (let after = ''; ;) {
         const response = await read(round, after)
         assert.equal(response.status, 200)
@@ -7187,7 +7187,7 @@ test('PLAN-16 rechecks representative read, file, receipt, certification and I r
 
 // P16-REVIEW-01: representative writes omitted by the first session test; each payload must succeed after rights are restored.
 test('PLAN-16 rechecks selected continuation, result and correction writes after role, account, assignment and session changes', async () => {
-  const { offering, projects } = await addPlanCourse(1889, 4)
+  const { projects } = await addPlanCourse(1889, 4)
   const scenarios = []
   const continuation = async (project) => {
     const response = await examCall(`/api/v1/student/continuation/projects/${project}`, examStudent,
@@ -7353,7 +7353,7 @@ async function plan17Terms(first, second) {
   return [a, b]
 }
 
-test('PLAN-17 FR-02.01–03 keeps course content inside its own term, and a new term starts empty', async () => {
+test('TC02 PLAN-17 FR-02.01–03 keeps course content inside its own term, and a new term starts empty', async () => {
   const [a, b] = await plan17Terms(1971, 1972)
   const base = (offering) => `/${offering}`
   const announcementId = await plan17Created(plan17Announcement(a.offering, { image: await plan17Png('#102030') }), 'announcementId')
@@ -7870,7 +7870,7 @@ const allStages = (changes = {}) => ({ ...Object.fromEntries(STAGE_KEYS.map((key
 // ที่ปรึกษาไม่มีช่องจัดสอบและรับเล่ม เพราะหน้าของที่ปรึกษาไม่เปิดข้อมูลสองส่วนนั้น
 const advised = (changes = {}) => ({ ...Object.fromEntries(STAGE_KEYS.filter((key) => key !== 'exam' && key !== 'receipt').map((key) => [key, 'none'])), ...changes })
 
-test('OVERVIEW moves each report and continuation task between advisor and course manager without exposing unsigned work', async () => {
+test('TC17 OVERVIEW moves each report and continuation task between advisor and course manager without exposing unsigned work', async () => {
   const project = id(1901)
   await asDatabaseOwner(async () => {
     await database.query("INSERT INTO p32.projects VALUES ($1, $2, 'OVERVIEW A')", [project, id(11)])
@@ -7913,7 +7913,7 @@ test('OVERVIEW moves each report and continuation task between advisor and cours
   assert.deepEqual(await both(), [allStages({ report1: 'done', continuation: 'waiting' }), advised({ report1: 'done', continuation: 'waiting' })])
 })
 
-test('OVERVIEW follows exam request, correction, thesis and receipt tasks to the role that must act', async () => {
+test('TC17 OVERVIEW follows exam request, correction, thesis and receipt tasks to the role that must act', async () => {
   const pending = id(1902)
   const request = await asDatabaseOwner(async () => {
     await database.query("INSERT INTO p32.projects VALUES ($1, $2, 'OVERVIEW B')", [pending, id(11)])
@@ -7955,7 +7955,7 @@ async function dueOf(area, actor, project) {
   return Object.fromEntries(Object.entries(found.stages).flatMap(([key, value]) => value.dueOn ? [[key, value.dueOn]] : []))
 }
 
-test('OVERVIEW carries the recorded report deadline to both roles and drops a cancelled one', async () => {
+test('TC17 OVERVIEW carries the recorded report deadline to both roles and drops a cancelled one', async () => {
   const project = id(1901)
   const asOwner = (sql, values) => asDatabaseOwner(() => database.query(sql, values))
   // กำหนดส่งรอบ 2 และ 3 ของรายวิชานี้ถูกตั้งไว้โดย test ปฏิทินก่อนหน้า
@@ -7983,7 +7983,7 @@ test('OVERVIEW carries the recorded report deadline to both roles and drops a ca
   assert.deepEqual(await overviewStates('advisor', advisor, project), advised({ report1: 'done', continuation: 'waiting' }))
 })
 
-test('OVERVIEW rechecks role, assignment, account and session on every call', async () => {
+test('TC17 OVERVIEW rechecks role, assignment, account and session on every call', async () => {
   const project = id(1902)
   const call = (area, actor, query = '') => examCall(`/api/v1/${area}/work-overview${query}`, actor)
   assert.equal((await call('course-manager', '')).status, 401)
@@ -8033,7 +8033,7 @@ test('OVERVIEW rechecks role, assignment, account and session on every call', as
   await assert.rejects(database.query('SELECT * FROM p32.exam_results'), { code: '42501' })
 })
 
-test('OVERVIEW covers scheduling, advisor corrections and thesis reviews, failed outcomes and paging', async () => {
+test('TC17 OVERVIEW covers scheduling, advisor corrections and thesis reviews, failed outcomes and paging', async () => {
   const project = id(1905)
   const request = await createPassedWithRevisions(project, 'OVERVIEW E')
   const manage = async () => overviewStates('course-manager', manager, project)

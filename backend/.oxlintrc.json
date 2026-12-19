@@ -1,0 +1,8 @@
+{
+  "plugins": ["oxc"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "no-unused-vars": ["error", { "ignoreRestSiblings": true }]
+  }
+}

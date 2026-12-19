@@ -324,8 +324,8 @@ npm.cmd --prefix frontend run build
 ## 5. การทำงานร่วมกันและการแจ้งข้อบกพร่อง
 
 - **branch หลักบน GitHub:** `project-structure` ตาม default branch ของ repository โครงสร้างรากใช้ `backend/`, `frontend/`, `docs/` ตามเดิม
-- **วิธีรวมโค้ดที่เสนอใช้ต่อไป:** แยก branch ตามงาน เปิด pull request ให้เพื่อนทวนข้อกำหนด สิทธิ์ และผลทดสอบก่อน merge ส่วนความเข้มของงานเสี่ยงใช้ V&V Strategy ที่ทีมยืนยัน ไม่อ้างว่าตั้ง branch protection แล้ว
-- **CI ทุก pull request:** ยังไม่มี workflow ที่ยืนยันว่ารันอัตโนมัติในชุดเผยแพร่ ใช้คำสั่งตรวจในหัวข้อ 3 ก่อน ส่วนการตั้ง CI เป็นงานตามแผน
+- **กติกาทีมในการรวมโค้ด:** งานเข้า `project-structure` ผ่าน pull request เท่านั้น job `lint`, `backend-test` และ `frontend` ต้องผ่าน และเพื่อนในทีมอย่างน้อย 1 คนรีวิวเทียบกับ SRS แล้วกด Approve ก่อน merge ผู้เขียนไม่ Approve งานตัวเอง และไม่ใช้ AI กด Approve แทนคน (เป็นกติกาที่ทีมถือปฏิบัติเอง ยังไม่ได้ตั้ง branch protection)
+- **CI ทุก pull request:** [ci.yml](.github/workflows/ci.yml) รัน lint, test, typecheck และ build รายละเอียดและข้อจำกัดดู [docs/ci.md](docs/ci.md)
 - **แจ้งข้อบกพร่อง:** เปิด [GitHub Issues](https://github.com/Nattasith0/p32-project-portfolio/issues) ระบุข้อกำหนด/รุ่นโค้ด สภาพแวดล้อม ขั้นตอน ผลคาดหวัง ผลจริงและหลักฐานสมมติ ติด `type:defect` และ severity เพียงหนึ่งป้าย: `severity:critical`, `severity:major` หรือ `severity:minor` ตรวจว่ามีป้ายชื่อครบก่อนใช้ ไม่ถือว่าตั้งป้ายบน GitHub แล้วจากไฟล์ตั้งค่าในเครื่อง
 - **รุ่นเอกสาร:** ใช้ tag เช่น `srs-v1.0` เมื่อฉบับนั้นผ่านทบทวนและผู้ใช้สั่งเผยแพร่ ไม่เปลี่ยน tag เดิมเพื่อกลบประวัติ
 - **การเผยแพร่:** อัปเป็นชุดที่ตรวจแล้วตามที่ตกลง ค่าตั้งจริงและข้อมูลสำรองไม่อยู่ใน Git

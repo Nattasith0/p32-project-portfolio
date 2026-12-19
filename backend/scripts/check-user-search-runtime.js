@@ -227,6 +227,8 @@ export async function checkUserSearchRuntime(pool, onStep = () => {}) {
         client.release(true)
       }
     }
+    // โยนต่อเฉพาะเมื่อไม่มีข้อผิดพลาดหลัก จึงไม่ทับสาเหตุเดิม
+    // oxlint-disable-next-line no-unsafe-finally
     if (!primaryFailure && cleanupFailure) throw cleanupFailure
   }
 }

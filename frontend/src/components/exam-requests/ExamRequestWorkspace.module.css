@@ -96,6 +96,7 @@
 .panes > [hidden] { display: none !important; }
 
 /* หน้านักศึกษาตามแบบศูนย์โครงงาน: งานหลักซ้าย ข้อมูลประกอบขวา จอแคบเรียงตามลำดับเดิม */
+.viewPicker { margin-bottom: 16px; }
 .toolbarEnd { justify-content: flex-end; }
 .toolbar button[aria-pressed='true'] { border-color: var(--color-deep); background: var(--color-deep); color: var(--color-on-deep); }
 .submitLayout, .submitAside { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; min-width: 0; }

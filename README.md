@@ -8,6 +8,14 @@
 
 [Repository](https://github.com/Nattasith0/p32-project-portfolio) · [Issues](https://github.com/Nattasith0/p32-project-portfolio/issues) · [Trello](https://trello.com/b/2hlmppU9/p32-project-portfolio) · [เอกสาร](#documents)
 
+## ภาพหน้าจอ
+
+หน้าจอจากระบบทดลอง ใช้ข้อมูลสมมติ
+
+![หน้างานของฉัน](screenshots/01-my-work.png)
+
+![หน้าส่งรายงานโครงงาน](screenshots/02-submit-report.png)
+
 <a id="overview"></a>
 ## 1. ภาพรวมโครงงาน
 

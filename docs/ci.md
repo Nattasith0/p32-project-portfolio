@@ -18,6 +18,10 @@ job ไม่ผ่านเมื่อมี error ส่วน warning เด
 frontend\node_modules\.bin\oxlint.cmd -c backend/.oxlintrc.json backend/src backend/scripts backend/test backend/migrations backend/examples --ignore-pattern "**/node_modules/**"
 ```
 
+## ข้อควรระวัง: Backend ยืม oxlint ของ Frontend
+
+Backend ไม่มี `oxlint` ใน `package.json` ของตัวเอง ทั้ง CI และคำสั่งในเครื่องเรียกตัวที่ติดตั้งใน `frontend/node_modules` (รุ่น 1.90.0 ใน `frontend/package.json`) ถ้าจะลบหรือเปลี่ยนรุ่น `oxlint` ฝั่ง Frontend ต้องตรวจว่า lint ฝั่ง Backend ยังรันได้ หรือย้ายไปติดตั้งใน `backend/` ก่อน มิฉะนั้น job `lint` จะตก
+
 ## ยังไม่ครอบคลุม
 
 - กู้คืนและกรณีหลาย connection บน PostgreSQL จริง (`backend/examples/restore-drill/check.mjs`) รันในเครื่อง

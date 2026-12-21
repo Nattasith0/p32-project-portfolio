@@ -1,0 +1,915 @@
+{
+  "info": {
+    "name": "P32 API Tests (ฐานสาธิต)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "ชุดทดสอบ API ของระบบ P32 ใช้กับฐานสาธิตในเครื่องเท่านั้น (ข้อมูลสมมติ)\n\nก่อนรัน: เปิด `npm.cmd --prefix backend run demo:start` แล้วกรอก demoPassword ในช่อง Current value ของ environment \"P32 Demo (local)\" จาก %USERPROFILE%\\P32-Demo\\accounts.txt\nรันด้วย Postman Desktop (เวอร์ชันเว็บเรียก localhost ไม่ได้) กด Run collection ตามลำดับโฟลเดอร์ เพราะแต่ละโฟลเดอร์ login แล้ว logout เอง\nทุกคำขอส่ง Origin ของหน้าเว็บให้อัตโนมัติจาก pre-request script ของ collection"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.upsert({ key: 'Origin', value: pm.environment.get('webOrigin') });"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 ระบบพร้อมใช้งาน",
+      "item": [
+        {
+          "name": "ตรวจสถานะ API",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('API ตอบ 200', () => pm.response.to.have.status(200));",
+                  "pm.test('สถานะเป็น ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 ยังไม่เข้าสู่ระบบ",
+      "item": [
+        {
+          "name": "ดูข้อมูลผู้ใช้โดยไม่มี session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ถูกปฏิเสธด้วย 401', () => pm.response.to.have.status(401));",
+                  "pm.test('รหัสข้อผิดพลาดเป็น AUTH_REQUIRED', () => pm.expect(pm.response.json().code).to.eql('AUTH_REQUIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "ดูรายการโครงงานโดยไม่มี session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ถูกปฏิเสธด้วย 401', () => pm.response.to.have.status(401));",
+                  "pm.test('รหัสข้อผิดพลาดเป็น AUTH_REQUIRED', () => pm.expect(pm.response.json().code).to.eql('AUTH_REQUIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 การเข้าสู่ระบบที่ไม่ถูกต้อง",
+      "item": [
+        {
+          "name": "ขอ token ก่อนเข้าสู่ระบบ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ได้ token สำหรับฟอร์มเข้าสู่ระบบ', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('loginCsrf', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/login-csrf"
+          }
+        },
+        {
+          "name": "รหัสผ่านผิด",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ถูกปฏิเสธด้วย 401', () => pm.response.to.have.status(401));",
+                  "pm.test('รหัสข้อผิดพลาดเป็น INVALID_CREDENTIALS', () => pm.expect(pm.response.json().code).to.eql('INVALID_CREDENTIALS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{loginCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"student_c_demo\",\n  \"password\": \"wrong-password-for-test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ไม่ส่ง CSRF token ตอนเข้าสู่ระบบ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ถูกปฏิเสธด้วย 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"student_c_demo\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 นักศึกษากลุ่ม ค: เห็นเฉพาะกลุ่มตัวเอง",
+      "item": [
+        {
+          "name": "ขอ token ก่อนเข้าสู่ระบบ (นักศึกษา ค)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ได้ token สำหรับฟอร์มเข้าสู่ระบบ', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('loginCsrf', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/login-csrf"
+          }
+        },
+        {
+          "name": "เข้าสู่ระบบเป็น student_c_demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('เข้าสู่ระบบสำเร็จ', () => pm.response.to.have.status(200));",
+                  "pm.test('ได้ผู้ใช้ student_c_demo', () => pm.expect(pm.response.json().user.username).to.eql('student_c_demo'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{loginCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"student_c_demo\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ขอ CSRF token ของ session (นักศึกษา ค)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ได้ CSRF token สำหรับคำขอที่เขียนข้อมูล', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/csrf"
+          }
+        },
+        {
+          "name": "ดูข้อมูลผู้ใช้ของตัวเอง",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ตอบ 200', () => pm.response.to.have.status(200));",
+                  "pm.test('เป็นบัญชี student_c_demo', () => pm.expect(pm.response.json().user.username).to.eql('student_c_demo'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "รายการโครงงานของฉัน",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ตอบ 200', () => pm.response.to.have.status(200));",
+                  "pm.test('มีกลุ่ม ค', () => pm.expect(pm.response.text()).to.include(pm.environment.get('projectC')));",
+                  "pm.test('ไม่มีกลุ่ม ข', () => pm.expect(pm.response.text()).to.not.include(pm.environment.get('projectB')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects"
+          }
+        },
+        {
+          "name": "ประวัติรายงานรอบ 1 ของกลุ่มตัวเอง",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('เปิดได้ 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectC}}/report-rounds/1/versions/history"
+          }
+        },
+        {
+          "name": "เปิดรายงานล่าสุดของกลุ่ม ข (กลุ่มอื่น)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ตอบ 404 ไม่บอกว่ากลุ่มอื่นมีรายงานอยู่', () => pm.response.to.have.status(404));",
+                  "pm.test('รหัสข้อผิดพลาดเป็น REPORT_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('REPORT_NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectB}}/report-rounds/1/versions/latest"
+          }
+        },
+        {
+          "name": "เปิดคิวตรวจของที่ปรึกษา",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ถูกปฏิเสธด้วย 403', () => pm.response.to.have.status(403));",
+                  "pm.test('รหัสข้อผิดพลาดเป็น FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/advisor/reports?round=1"
+          }
+        },
+        {
+          "name": "เปิดบันทึกของผู้ดูแลระบบ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ถูกปฏิเสธด้วย 403', () => pm.response.to.have.status(403));",
+                  "pm.test('รหัสข้อผิดพลาดเป็น FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/logs"
+          }
+        },
+        {
+          "name": "ออกจากระบบโดยไม่ส่ง CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ถูกปฏิเสธด้วย 403', () => pm.response.to.have.status(403));",
+                  "pm.test('รหัสข้อผิดพลาดเป็น CSRF_INVALID', () => pm.expect(pm.response.json().code).to.eql('CSRF_INVALID'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          }
+        },
+        {
+          "name": "ออกจากระบบ (นักศึกษา ค)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ออกจากระบบสำเร็จ', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          }
+        },
+        {
+          "name": "หลังออกจากระบบ session ใช้ไม่ได้แล้ว",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ตอบ 401', () => pm.response.to.have.status(401));",
+                  "pm.test('รหัสข้อผิดพลาดเป็น AUTH_REQUIRED', () => pm.expect(pm.response.json().code).to.eql('AUTH_REQUIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 ที่ปรึกษา 1: เห็นเฉพาะกลุ่มที่ดูแล",
+      "item": [
+        {
+          "name": "ขอ token ก่อนเข้าสู่ระบบ (ที่ปรึกษา 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ได้ token สำหรับฟอร์มเข้าสู่ระบบ', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('loginCsrf', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/login-csrf"
+          }
+        },
+        {
+          "name": "เข้าสู่ระบบเป็น advisor_report_demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('เข้าสู่ระบบสำเร็จ', () => pm.response.to.have.status(200));",
+                  "pm.test('ได้ผู้ใช้ advisor_report_demo', () => pm.expect(pm.response.json().user.username).to.eql('advisor_report_demo'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{loginCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"advisor_report_demo\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ขอ CSRF token ของ session (ที่ปรึกษา 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ได้ CSRF token สำหรับคำขอที่เขียนข้อมูล', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/csrf"
+          }
+        },
+        {
+          "name": "คิวตรวจรายงานรอบ 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ตอบ 200', () => pm.response.to.have.status(200));",
+                  "pm.test('มีรายงานของกลุ่ม ข รอตรวจ', () => pm.expect(pm.response.text()).to.include(pm.environment.get('projectB')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/advisor/reports?round=1"
+          }
+        },
+        {
+          "name": "คิวรับรองคำขอสอบ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ตอบ 200', () => pm.response.to.have.status(200));",
+                  "pm.test('มีคำขอสอบของกลุ่ม จ', () => pm.expect(pm.response.text()).to.include(pm.environment.get('projectE')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/advisor/exam-requests"
+          }
+        },
+        {
+          "name": "ภาพรวมทุกกลุ่มที่ดูแล",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ตอบ 200', () => pm.response.to.have.status(200));",
+                  "pm.test('เห็นกลุ่ม ข', () => pm.expect(pm.response.text()).to.include(pm.environment.get('projectB')));",
+                  "pm.test('ไม่เห็นกลุ่ม ช ของที่ปรึกษาอีกคน', () => pm.expect(pm.response.text()).to.not.include(pm.environment.get('projectG')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/advisor/work-overview"
+          }
+        },
+        {
+          "name": "ออกจากระบบ (ที่ปรึกษา 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ออกจากระบบสำเร็จ', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 ที่ปรึกษา 2: เห็นกลุ่ม ช",
+      "item": [
+        {
+          "name": "ขอ token ก่อนเข้าสู่ระบบ (ที่ปรึกษา 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ได้ token สำหรับฟอร์มเข้าสู่ระบบ', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('loginCsrf', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/login-csrf"
+          }
+        },
+        {
+          "name": "เข้าสู่ระบบเป็น advisor2_demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('เข้าสู่ระบบสำเร็จ', () => pm.response.to.have.status(200));",
+                  "pm.test('ได้ผู้ใช้ advisor2_demo', () => pm.expect(pm.response.json().user.username).to.eql('advisor2_demo'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{loginCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"advisor2_demo\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ขอ CSRF token ของ session (ที่ปรึกษา 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ได้ CSRF token สำหรับคำขอที่เขียนข้อมูล', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/csrf"
+          }
+        },
+        {
+          "name": "ภาพรวมทุกกลุ่มที่ดูแล",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ตอบ 200', () => pm.response.to.have.status(200));",
+                  "pm.test('เห็นกลุ่ม ช', () => pm.expect(pm.response.text()).to.include(pm.environment.get('projectG')));",
+                  "pm.test('ไม่เห็นกลุ่ม ข', () => pm.expect(pm.response.text()).to.not.include(pm.environment.get('projectB')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/advisor/work-overview"
+          }
+        },
+        {
+          "name": "ออกจากระบบ (ที่ปรึกษา 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ออกจากระบบสำเร็จ', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 ผู้ดูแลรายวิชา",
+      "item": [
+        {
+          "name": "ขอ token ก่อนเข้าสู่ระบบ (ผู้ดูแลรายวิชา)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ได้ token สำหรับฟอร์มเข้าสู่ระบบ', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('loginCsrf', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/login-csrf"
+          }
+        },
+        {
+          "name": "เข้าสู่ระบบเป็น course_manager_report_demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('เข้าสู่ระบบสำเร็จ', () => pm.response.to.have.status(200));",
+                  "pm.test('ได้ผู้ใช้ course_manager_report_demo', () => pm.expect(pm.response.json().user.username).to.eql('course_manager_report_demo'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{loginCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"course_manager_report_demo\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ขอ CSRF token ของ session (ผู้ดูแลรายวิชา)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ได้ CSRF token สำหรับคำขอที่เขียนข้อมูล', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/csrf"
+          }
+        },
+        {
+          "name": "คิวรายงานรอบ 1 ที่ที่ปรึกษารับรองแล้ว",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ตอบ 200', () => pm.response.to.have.status(200));",
+                  "pm.test('มีรายงานของกลุ่ม ง', () => pm.expect(pm.response.text()).to.include(pm.environment.get('projectD')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/course-manager/reports?round=1"
+          }
+        },
+        {
+          "name": "คำขอทำโครงงานต่อ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ตอบ 200', () => pm.response.to.have.status(200));",
+                  "pm.test('มีคำขอของกลุ่ม ช', () => pm.expect(pm.response.text()).to.include(pm.environment.get('projectG')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/course-manager/continuation"
+          }
+        },
+        {
+          "name": "เปิดบันทึกของผู้ดูแลระบบ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ถูกปฏิเสธด้วย 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/logs"
+          }
+        },
+        {
+          "name": "ออกจากระบบ (ผู้ดูแลรายวิชา)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ออกจากระบบสำเร็จ', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          }
+        }
+      ]
+    }
+  ]
+}

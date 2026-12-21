@@ -16,6 +16,9 @@
     "db:seed:reports": "node --env-file=.env.migrations --env-file=.env.seed scripts/seed-development.js reports",
     "db:seed:check": "node --env-file=.env.migrations --env-file=.env.seed scripts/seed-development.js check",
     "db:seed": "node --env-file=.env.migrations --env-file=.env.seed scripts/seed-development.js seed",
+    "demo:reset": "node examples/demo-scenarios/demo.mjs reset",
+    "demo:start": "node examples/demo-scenarios/demo.mjs start",
+    "demo:stop": "node examples/demo-scenarios/demo.mjs stop",
     "db:check:sessions": "node --env-file=.env scripts/check-session-repository.js"
   },
   "dependencies": {

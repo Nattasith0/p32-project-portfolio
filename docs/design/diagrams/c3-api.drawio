@@ -1,0 +1,287 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="P32-C3-API-redesign" name="P32-C3-API-redesign">
+    <mxGraphModel dx="2541" dy="2118" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2000" pageHeight="2140" background="#FFFFFF" math="0" shadow="0" adaptiveColors="none">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="web" parent="1" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#E9EEF3;strokeColor=#A6B3BF;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="100" width="440" x="780" y="175" as="geometry" />
+        </mxCell>
+        <mxCell id="t4" parent="web" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=center;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=24;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="เว็บแอป" vertex="1">
+          <mxGeometry height="34" width="392" x="24" y="25" as="geometry" />
+        </mxCell>
+        <mxCell id="t5" parent="web" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=center;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=18;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="[Container · Next.js]" vertex="1">
+          <mxGeometry height="28" width="392" x="24" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="api-boundary" parent="1" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#FAFCFF;strokeColor=#A6B3BF;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;dashed=1;dashPattern=7 5;" value="" vertex="1">
+          <mxGeometry height="1215" width="1880" x="60" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="t6" parent="api-boundary" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=25;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="API" vertex="1">
+          <mxGeometry height="33" width="110" x="28" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t7" parent="api-boundary" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=18;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="[Container · Node.js 22 · Express 5]" vertex="1">
+          <mxGeometry height="28" width="800" x="135" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="t8" parent="api-boundary" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=right;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=17;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="ขอบเขต Container API" vertex="1">
+          <mxGeometry height="28" width="460" x="1390" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="http" parent="api-boundary" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#E9EEF3;strokeColor=#A6B3BF;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="100" width="1800" x="40" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="t9" parent="http" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=24;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="HTTP layer · middleware" vertex="1">
+          <mxGeometry height="34" width="1752" x="24" y="25" as="geometry" />
+        </mxCell>
+        <mxCell id="t10" parent="http" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=20;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="security headers · request id · ตรวจ Origin · แปลงข้อผิดพลาดเป็นรหัสมาตรฐาน" vertex="1">
+          <mxGeometry height="28" width="1752" x="24" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="auth" parent="api-boundary" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#EDF8F7;strokeColor=#8EBFBE;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="140" width="450" x="40" y="245" as="geometry" />
+        </mxCell>
+        <mxCell id="t11" parent="auth" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=23;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="auth&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="402" x="24" y="25" as="geometry" />
+        </mxCell>
+        <mxCell id="t12" parent="auth" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=20;fontColor=#17324D;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="เข้าสู่ระบบ · เซสชัน · CSRF" vertex="1">
+          <mxGeometry height="28" width="402" x="24" y="64" as="geometry" />
+        </mxCell>
+        <mxCell id="t13" parent="auth" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=17;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="CFR-04.01–04.03 · 04.05–04.07 · 04.09" vertex="1">
+          <mxGeometry height="28" width="402" x="24" y="101" as="geometry" />
+        </mxCell>
+        <mxCell id="authorization" parent="api-boundary" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#EDF8F7;strokeColor=#8EBFBE;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="140" width="450" x="520" y="245" as="geometry" />
+        </mxCell>
+        <mxCell id="t14" parent="authorization" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=23;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="authorization&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="402" x="24" y="25" as="geometry" />
+        </mxCell>
+        <mxCell id="t15" parent="authorization" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=20;fontColor=#17324D;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="ตรวจบทบาททุกคำขอ" vertex="1">
+          <mxGeometry height="28" width="402" x="24" y="64" as="geometry" />
+        </mxCell>
+        <mxCell id="t16" parent="authorization" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=17;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="CFR-04.04 · NFR-01" vertex="1">
+          <mxGeometry height="28" width="402" x="24" y="101" as="geometry" />
+        </mxCell>
+        <mxCell id="shared" parent="api-boundary" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#EDF8F7;strokeColor=#8EBFBE;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="140" width="840" x="1000" y="245" as="geometry" />
+        </mxCell>
+        <mxCell id="t17" parent="shared" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=23;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="shared · ตัวช่วยร่วม&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="792" x="24" y="25" as="geometry" />
+        </mxCell>
+        <mxCell id="t18" parent="shared" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=20;fontColor=#17324D;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="รับ PDF ≤ 5 MiB · ส่งไฟล์พร้อม SHA-256 · อ่านวันที่" vertex="1">
+          <mxGeometry height="28" width="792" x="24" y="64" as="geometry" />
+        </mxCell>
+        <mxCell id="t19" parent="shared" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=17;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="CFR-02.01–02.04" vertex="1">
+          <mxGeometry height="28" width="792" x="24" y="101" as="geometry" />
+        </mxCell>
+        <mxCell id="business" parent="api-boundary" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#F3F7FC;strokeColor=#C1CFDE;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="430" width="1340" x="40" y="515" as="geometry" />
+        </mxCell>
+        <mxCell id="t20" parent="business" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=24;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="โมดูลธุรกิจ" vertex="1">
+          <mxGeometry height="34" width="235" x="22" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="t21" parent="business" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=18;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="แบ่งตามกลุ่มหน้าที่ใน SRS" vertex="1">
+          <mxGeometry height="28" width="750" x="270" y="17" as="geometry" />
+        </mxCell>
+        <mxCell id="imports" parent="business" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#EEF5FC;strokeColor=#9DBAD5;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="85" width="300" x="25" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="t22" parent="imports" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=22;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="imports&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="252" x="24" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t23" parent="imports" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=16;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="FR-01" vertex="1">
+          <mxGeometry height="28" width="252" x="24" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="courses" parent="business" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#EEF5FC;strokeColor=#9DBAD5;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="85" width="300" x="350" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="t24" parent="courses" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=22;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="courses&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="252" x="24" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t25" parent="courses" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=16;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="FR-02" vertex="1">
+          <mxGeometry height="28" width="252" x="24" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="reports" parent="business" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#EEF5FC;strokeColor=#9DBAD5;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="85" width="300" x="675" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="t26" parent="reports" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=22;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="reports&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="252" x="24" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t27" parent="reports" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=16;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="FR-03–05 · FR-17.02–17.06" vertex="1">
+          <mxGeometry height="28" width="252" x="24" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="continuation" parent="business" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#EEF5FC;strokeColor=#9DBAD5;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="85" width="300" x="1000" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="t28" parent="continuation" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=22;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="continuation&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="252" x="24" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t29" parent="continuation" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=16;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="FR-06" vertex="1">
+          <mxGeometry height="28" width="252" x="24" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="exam-requests" parent="business" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#EEF5FC;strokeColor=#9DBAD5;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="85" width="300" x="25" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="t30" parent="exam-requests" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=22;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="exam-requests&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="252" x="24" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t31" parent="exam-requests" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=16;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="FR-07–13" vertex="1">
+          <mxGeometry height="28" width="252" x="24" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="special-cases" parent="business" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#EEF5FC;strokeColor=#9DBAD5;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="85" width="300" x="350" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="t32" parent="special-cases" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=22;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="special-cases&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="252" x="24" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t33" parent="special-cases" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=16;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="FR-14" vertex="1">
+          <mxGeometry height="28" width="252" x="24" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="portfolio" parent="business" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#EEF5FC;strokeColor=#9DBAD5;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="85" width="300" x="675" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="t34" parent="portfolio" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=22;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="portfolio&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="252" x="24" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t35" parent="portfolio" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=16;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="FR-15 · DR-02" vertex="1">
+          <mxGeometry height="28" width="252" x="24" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="exports" parent="business" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#EEF5FC;strokeColor=#9DBAD5;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="85" width="300" x="1000" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="t36" parent="exports" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=22;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="exports&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="252" x="24" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t37" parent="exports" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=16;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="FR-16 (สคริปต์)" vertex="1">
+          <mxGeometry height="28" width="252" x="24" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="overview" parent="business" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#EEF5FC;strokeColor=#9DBAD5;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="85" width="300" x="25" y="305" as="geometry" />
+        </mxCell>
+        <mxCell id="t38" parent="overview" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=22;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="overview&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="252" x="24" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t39" parent="overview" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=16;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="FR-17.01" vertex="1">
+          <mxGeometry height="28" width="252" x="24" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="documents" parent="business" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#EEF5FC;strokeColor=#9DBAD5;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="85" width="300" x="350" y="305" as="geometry" />
+        </mxCell>
+        <mxCell id="t40" parent="documents" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=22;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="documents&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="252" x="24" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t41" parent="documents" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=16;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="FR-18.03–18.04" vertex="1">
+          <mxGeometry height="28" width="252" x="24" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="profile" parent="business" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#EEF5FC;strokeColor=#9DBAD5;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="85" width="300" x="675" y="305" as="geometry" />
+        </mxCell>
+        <mxCell id="t42" parent="profile" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=22;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="profile&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="252" x="24" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t43" parent="profile" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=16;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="CFR-05.01" vertex="1">
+          <mxGeometry height="28" width="252" x="24" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="known-direct-read" edge="1" parent="business" source="exam-requests" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=8;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#A4600B;strokeWidth=2;jettySize=auto;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;entryPerimeter=0;dashed=1;dashPattern=6 4;" target="continuation" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" parent="api-boundary" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#F4F6F8;strokeColor=#C1CAD2;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="430" width="420" x="1420" y="515" as="geometry" />
+        </mxCell>
+        <mxCell id="t44" parent="admin" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=24;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="ผู้ดูแลระบบ" vertex="1">
+          <mxGeometry height="34" width="375" x="22" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="roles-users" parent="admin" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#A6B3BF;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="85" width="380" x="20" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="t45" parent="roles-users" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=22;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="roles · users&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="332" x="24" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t46" parent="roles-users" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=17;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="CFR-04.08" vertex="1">
+          <mxGeometry height="28" width="332" x="24" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="logs" parent="admin" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#A6B3BF;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="85" width="380" x="20" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="t47" parent="logs" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=22;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="logs&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="332" x="24" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t48" parent="logs" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=17;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="ไม่มีใน SRS" vertex="1">
+          <mxGeometry height="28" width="332" x="24" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="health" parent="admin" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#A6B3BF;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="85" width="380" x="20" y="305" as="geometry" />
+        </mxCell>
+        <mxCell id="t49" parent="health" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=22;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="health&lt;span style=&quot;font-size:15px;font-weight:normal;color:#526579;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="332" x="24" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="t50" parent="health" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=17;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="สถานะระบบ" vertex="1">
+          <mxGeometry height="28" width="332" x="24" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="core" parent="api-boundary" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#185D96;strokeColor=#185D96;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;" value="" vertex="1">
+          <mxGeometry height="115" width="1800" x="40" y="1045" as="geometry" />
+        </mxCell>
+        <mxCell id="t51" parent="core" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=23;fontColor=#FFFFFF;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="core · ฐานข้อมูล&lt;span style=&quot;font-size:15px;font-weight:normal;color:#DFECF7;&quot;&gt; [Component]&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="1752" x="24" y="14" as="geometry" />
+        </mxCell>
+        <mxCell id="t52" parent="core" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=20;fontColor=#FFFFFF;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="ฟังก์ชัน SQL ของทุกโมดูล · บันทึกผู้ดำเนินการ เวลา และรุ่นใน transaction เดียวกัน" vertex="1">
+          <mxGeometry height="28" width="1752" x="24" y="49" as="geometry" />
+        </mxCell>
+        <mxCell id="t53" parent="core" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=17;fontColor=#DFECF7;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="FR-18.01 · NFR-02 · ADR-01" vertex="1">
+          <mxGeometry height="28" width="1752" x="24" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="forward" edge="1" parent="api-boundary" source="http" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=8;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#57748E;strokeWidth=2;jettySize=auto;exitX=0.125;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=0;" target="auth" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="check-role" edge="1" parent="api-boundary" source="business" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=8;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#57748E;strokeWidth=2;jettySize=auto;exitX=0.5261194029850746;exitY=0.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;entryPerimeter=0;" target="authorization" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="file-helper" edge="1" parent="api-boundary" source="business" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=8;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#57748E;strokeWidth=2;jettySize=auto;exitX=0.8955223880597015;exitY=0.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;entryPerimeter=0;" target="shared" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="business-sql" edge="1" parent="api-boundary" source="business" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=8;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#57748E;strokeWidth=2;jettySize=auto;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.37222222222222223;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=0;" target="core" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="admin-sql" edge="1" parent="api-boundary" source="admin" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=8;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#57748E;strokeWidth=2;jettySize=auto;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.8833333333333333;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=0;" target="core" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="db" parent="1" style="rounded=1;arcSize=10;absoluteArcSize=1;html=1;container=1;collapsible=0;recursiveResize=0;pointerEvents=0;whiteSpace=wrap;fillColor=#E9EEF3;strokeColor=#A6B3BF;strokeWidth=1.5;fontFamily=Leelawadee UI;fontColor=#17324D;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=14;" value="" vertex="1">
+          <mxGeometry height="135" width="440" x="780" y="1640" as="geometry" />
+        </mxCell>
+        <mxCell id="t54" parent="db" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=center;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=23;fontColor=#17324D;fontStyle=1;spacing=0;strokeColor=none;fillColor=none;" value="ฐานข้อมูล" vertex="1">
+          <mxGeometry height="34" width="392" x="24" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="t55" parent="db" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=center;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=20;fontColor=#526579;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="[Container · PostgreSQL 18]" vertex="1">
+          <mxGeometry height="28" width="392" x="24" y="83" as="geometry" />
+        </mxCell>
+        <mxCell id="http-request" edge="1" parent="1" source="web" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=8;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#57748E;strokeWidth=2;jettySize=auto;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=0;" target="http" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t56" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=center;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=18;fontColor=#17324D;fontStyle=0;spacing=0;strokeColor=none;fillColor=#FFFFFF;" value="REST · JSON/multipart · HTTP" vertex="1">
+          <mxGeometry height="28" width="500" x="750" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="t57" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=center;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=18;fontColor=#17324D;fontStyle=0;spacing=0;strokeColor=none;fillColor=#FAFCFF;" value="ส่งต่อคำขอ" vertex="1">
+          <mxGeometry height="28" width="300" x="175" y="524" as="geometry" />
+        </mxCell>
+        <mxCell id="t58" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=center;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=19;fontColor=#17324D;fontStyle=0;spacing=0;strokeColor=none;fillColor=#FAFCFF;" value="ตรวจสิทธิ์ผ่าน authorization" vertex="1">
+          <mxGeometry height="30" width="470" x="550" y="773" as="geometry" />
+        </mxCell>
+        <mxCell id="t59" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=19;fontColor=#17324D;fontStyle=0;spacing=0;strokeColor=none;fillColor=#FAFCFF;" value="ใช้ตัวช่วยรับ / ส่งไฟล์" vertex="1">
+          <mxGeometry height="30" width="365" x="1510" y="755" as="geometry" />
+        </mxCell>
+        <mxCell id="t60" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=center;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=19;fontColor=#17324D;fontStyle=0;spacing=0;strokeColor=none;fillColor=#FAFCFF;" value="เรียกฟังก์ชัน SQL ของโมดูลตัวเอง" vertex="1">
+          <mxGeometry height="30" width="640" x="450" y="1312" as="geometry" />
+        </mxCell>
+        <mxCell id="t61" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=center;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=19;fontColor=#17324D;fontStyle=0;spacing=0;strokeColor=none;fillColor=#FAFCFF;" value="เรียกฟังก์ชัน SQL" vertex="1">
+          <mxGeometry height="30" width="400" x="1490" y="1312" as="geometry" />
+        </mxCell>
+        <mxCell id="sql-tcp" edge="1" parent="1" source="core" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=8;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#57748E;strokeWidth=2;jettySize=auto;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=0;" target="db" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t62" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=center;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=19;fontColor=#17324D;fontStyle=0;spacing=0;strokeColor=none;fillColor=#FFFFFF;" value="เรียกฟังก์ชัน SQL · SQL/TCP" vertex="1">
+          <mxGeometry height="30" width="560" x="720" y="1584" as="geometry" />
+        </mxCell>
+        <mxCell id="t63" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=center;verticalAlign=middle;fontFamily=Leelawadee UI;fontSize=17;fontColor=#A4600B;fontStyle=1;spacing=0;strokeColor=none;fillColor=#FFF7E9;" value="อ่านตารางโดยตรง ①" vertex="1">
+          <mxGeometry height="29" width="380" x="570" y="1003" as="geometry" />
+        </mxCell>
+<mxCell id="note-1" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=top;fontFamily=Leelawadee UI;fontSize=18;fontColor=#17324D;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="&lt;b style=&quot;color:#A4600B&quot;&gt;①&lt;/b&gt; exam-requests และ special-cases อ่านตาราง continuation_projects ของโมดูล continuation โดยตรง เพื่อดูว่าโครงงานอยู่ในช่วงทำต่อหรือไม่ (ปัญหาที่จะปรับ)" vertex="1"><mxGeometry height="36" width="1880" x="60" y="1810" as="geometry" /></mxCell><mxCell id="note-2" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=top;fontFamily=Leelawadee UI;fontSize=18;fontColor=#17324D;fontStyle=0;spacing=0;strokeColor=none;fillColor=none;" value="&lt;b&gt;กติกาการเรียกข้ามโมดูล&lt;/b&gt; ทุกโมดูลใช้ auth · authorization · shared และเขียนข้อมูลผ่านฟังก์ชัน SQL ของตัวเองเท่านั้น ไม่ import โค้ดของโมดูลธุรกิจอื่น · overview และ documents อ่านข้อมูลหลายโมดูลผ่านฟังก์ชันอ่านอย่างเดียว (ข้อยกเว้นที่ตั้งใจ ADR-01)" vertex="1"><mxGeometry height="60" width="1880" x="60" y="1850" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

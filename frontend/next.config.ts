@@ -14,6 +14,19 @@ const nextConfig: NextConfig = {
     // คำขอสอบมี PDF ได้ 3 ไฟล์ ไฟล์ละ 5 MiB และมีข้อมูล multipart เพิ่มเติม
     proxyClientMaxBodySize: 16 * 1024 * 1024,
   },
+  async headers() {
+    // PLAN-07: header พื้นฐานของหน้าเว็บ ไม่ตั้ง HSTS/CSP เต็มรูปแบบจนกว่าจะรู้ HTTPS จริงและทำ nonce (PLAN-44)
+    return [{
+      source: '/:path*',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+      ],
+    }]
+  },
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${apiOrigin}/api/:path*` }]
   },

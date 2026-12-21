@@ -2,6 +2,8 @@
 
 ทบทวนวันที่ 16 พฤศจิกายน 2569 เพิ่มสิทธิ์ดาวน์โหลดรายงานย้อนหลังของนักศึกษาวันที่ 2 ธันวาคม 2569 จาก [จุดเปิดเส้นทาง API](../backend/src/app.js), [กฎสิทธิ์ตามขอบเขต](scoped-authorization.md) และ [ชุดตรวจ HTTP/PGlite](../backend/examples/scoped-authorization/checks/report-submission.mjs) ใช้ประกอบ [RTM](requirements-traceability.md) และอ้างอิงสภาพแวดล้อมพัฒนาที่เปิดฟีเจอร์และลง migrations สำหรับแต่ละงาน ตารางอธิบายสิทธิ์ที่ Backend ใช้กับคำขอจริง เมนูตามบทบาทเป็นทางเข้าจากหน้าเว็บ
 
+เส้นทางทั้งหมดและผลตรวจ 13 ธันวาคม 2569 อยู่ที่ [ทะเบียน endpoint](api/endpoint-inventory.md) กับ [ผล PLAN-05–06](progress.md#plan0506-20261213)
+
 ## บทบาทและขอบเขตหลัก
 
 | บทบาท | ขอบเขตที่ต้องตรวจเพิ่มจากชื่อบทบาท |

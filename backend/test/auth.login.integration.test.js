@@ -169,7 +169,7 @@ function getSessionCookie(result) {
         .find((value) => value.startsWith(`${config.cookie.name}=`)).split(';')[0]
 }
 
-test('real app supports login, current user, session CSRF and logout together', async (t) => {
+test('AC-CFR-02 real app supports login, current user, session CSRF and logout together', async (t) => {
     const fixture = await startFixture(t)
     const result = await fixture.login()
     assert.equal(result.response.status, 200)

@@ -616,6 +616,18 @@ test('full app: app rejects missing role dependencies during construction', asyn
   )
 })
 
+test('PLAN-07 every response carries baseline security headers, including 404 and errors', async (t) => {
+  const { send } = await fixture(t)
+  for (const path of ['/api/health', '/api/v1/auth/login-csrf', '/api/v1/auth/me', '/api/v1/does-not-exist']) {
+    const { headers } = await send({ path, cookieHeader: null })
+    assert.equal(headers['x-content-type-options'], 'nosniff', path)
+    assert.equal(headers['referrer-policy'], 'no-referrer', path)
+    assert.equal(headers['x-frame-options'], 'SAMEORIGIN', path)
+    assert.equal(headers['content-security-policy'], "frame-ancestors 'self'", path)
+    assert.equal(headers['x-powered-by'], undefined, path)
+  }
+})
+
 test('full app: health, public login challenge and current-user API remain available', async (t) => {
   const { send, stats } = await fixture(t)
   assert.equal((await send({ path: '/api/health', cookieHeader: null })).status, 200)

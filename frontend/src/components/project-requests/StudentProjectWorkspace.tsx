@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { listStudentReportProjects, type ReportProject } from '../../api/studentReportApi'
+import { listStudentReportProjects, StudentReportApiError, type ReportProject } from '../../api/studentReportApi'
 import styles from '../reports/ReportWorkspace.module.css'
 import { PageHead } from '../ui/Kit'
 import StageRoute from '../layout/StageRoute'
@@ -15,7 +15,7 @@ export default function StudentProjectWorkspace({ title, renderProject, emptyMes
   const { confirmDiscard } = useWorkspaceDraft()
   const [projects, setProjects] = useState<ReportProject[]>([])
   const [selected, setSelected] = useState('')
-  const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [phase, setPhase] = useState<'loading' | 'ready' | 'error' | 'forbidden'>('loading')
   const [attempt, setAttempt] = useState(0)
   const [cursor, setCursor] = useState<string | null>(null)
   const moreRequest = useRef<AbortController | null>(null)
@@ -33,7 +33,9 @@ export default function StudentProjectWorkspace({ title, renderProject, emptyMes
         setCursor(page.nextCursor)
         setPhase('ready')
       },
-      () => { if (!controller.signal.aborted) setPhase('error') },
+      (error: unknown) => {
+        if (!controller.signal.aborted) setPhase(error instanceof StudentReportApiError && error.status === 403 ? 'forbidden' : 'error')
+      },
     )
     return () => { controller.abort(); moreRequest.current?.abort() }
   }, [attempt])
@@ -59,6 +61,7 @@ export default function StudentProjectWorkspace({ title, renderProject, emptyMes
 
   const head = title ? <PageHead title={title} /> : null
   if (phase === 'loading') return <>{head}<p role="status">กำลังโหลดโครงงาน…</p></>
+  if (phase === 'forbidden') return <>{head}<p role="alert">หน้านี้สำหรับบัญชีนักศึกษาในโครงงาน</p></>
   if (phase === 'error') return (
     <div className={styles.workspace}>
       {head}

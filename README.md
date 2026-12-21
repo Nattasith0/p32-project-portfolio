@@ -49,14 +49,14 @@
 
 | งานถัดไป | ขอบเขต |
 | --- | --- |
-| ส่งตามกำหนดรายวิชา | D09 รีวิวและ merge [PR 29](https://github.com/Nattasith0/p32-project-portfolio/pull/29) (22 ธ.ค.) · CP2 Master Test Plan (27 ธ.ค.) · D08-B SDD ฉบับเต็ม `openapi.yaml` ER diagram และ SRS 1.2 (29 ธ.ค.) · D10 ชุด test case (5 ม.ค.) |
+| ส่งตามกำหนดรายวิชา | CP2 Master Test Plan (27 ธ.ค.) · D08-B SDD ฉบับเต็ม `openapi.yaml` ER diagram และ SRS 1.2 (29 ธ.ค.) · D10 ชุด test case (5 ม.ค.) |
 | คุณภาพการใช้งาน | ปรับโค้ดให้อ่านง่าย และคู่มือแยกบทบาท (PLAN-21–22) |
 | ความปลอดภัยและข้อมูลส่วนบุคคล | ตรวจความลับในไฟล์/ประวัติ Git และร่าง Privacy Notice (PLAN-08–09) |
 | ติดตั้งและดูแล | โหมดติดตั้งจริง HTTPS ค่าตั้ง สำรอง–กู้คืน (PLAN-23–25) |
 | ทดสอบรวมและเอกสาร | NFR ใน lab บริการล้มเหลว ทดสอบโจมตี/โหลด RTM เอกสารออกแบบ และ V&V (PLAN-26–35) |
 | เชื่อมจริงและส่งมอบ | ทดสอบร่วม UAT และส่งมอบ (PLAN-38–47) |
 
-เสร็จแล้ว: SRS ฉบับ 1.1 (CP1) SDD ฉบับ 0.1 (D08-A) ตรวจสิทธิ์/Session ทุกเส้นทางและ header ความปลอดภัยใน lab (PLAN-05–07) และ CI ผ่านบน GitHub Actions (PLAN-36 รอ merge)
+เสร็จแล้ว: SRS ฉบับ 1.1 (CP1) SDD ฉบับ 0.1 (D08-A) ตรวจสิทธิ์/Session ทุกเส้นทางและ header ความปลอดภัยใน lab (PLAN-05–07) CI บน GitHub Actions และการรีวิว pull request ([PR 29](https://github.com/Nattasith0/p32-project-portfolio/pull/29), D09, PLAN-36)
 
 รอคู่ทีม: Login กลาง IF01–IF03 และสถานะนักศึกษาจริง รอรายวิชา/มหาวิทยาลัย: วันเวลาจริง การรับรองการตีความเกณฑ์ 80% แม่ข่าย นโยบายเก็บข้อมูล และผู้ร่วม UAT
 
@@ -294,7 +294,7 @@ npm.cmd --prefix frontend run build
 | Edge สายคำขอถึงรับเล่มและประวัติ | 1366px 19/19 · 390px 20/20 | 11 ธ.ค. |
 | Edge สายรายงาน 3 รอบ | 1366px และ 390px ขนาดละ 17/17 | 11 ธ.ค. |
 
-ผลเหล่านี้ใช้ฐานแยกและข้อมูลสมมติ ไม่แทนผลเชื่อมคู่ระบบจริง การวัดประสิทธิภาพตาม NFR หรือ UAT CI (lint, backend-test, frontend) ผ่านบน GitHub Actions ใน PR 29 ซึ่งยังรอ merge ก่อนจะรันกับทุก pull request รายละเอียดแต่ละรอบอยู่ใน [บันทึกผลตรวจ](docs/progress.md)
+ผลเหล่านี้ใช้ฐานแยกและข้อมูลสมมติ ไม่แทนผลเชื่อมคู่ระบบจริง การวัดประสิทธิภาพตาม NFR หรือ UAT CI (lint, backend-test, frontend) ผ่านบน GitHub Actions และรันกับทุก pull request ตั้งแต่ merge [PR 29](https://github.com/Nattasith0/p32-project-portfolio/pull/29) รายละเอียดแต่ละรอบอยู่ใน [บันทึกผลตรวจ](docs/progress.md)
 
 ### 3.5 ปัญหาที่พบบ่อยระหว่างเปิดในเครื่อง
 
@@ -341,8 +341,8 @@ npm.cmd --prefix frontend run build
 ## 5. การทำงานร่วมกันและการแจ้งข้อบกพร่อง
 
 - **branch หลักบน GitHub:** `project-structure` ตาม default branch ของ repository โครงสร้างรากใช้ `backend/`, `frontend/`, `docs/` ตามเดิม
-- **วิธีรวมโค้ดที่เสนอใช้ต่อไป:** แยก branch ตามงาน เปิด pull request ให้เพื่อนทวนข้อกำหนด สิทธิ์ และผลทดสอบก่อน merge ส่วนความเข้มของงานเสี่ยงใช้ V&V Strategy ที่ทีมยืนยัน ไม่อ้างว่าตั้ง branch protection แล้ว
-- **CI ทุก pull request:** workflow ใน `.github/workflows/ci.yml` (lint, backend-test, frontend) เตรียมไว้ใน PR 29 รอ merge จนกว่าจะ merge ใช้คำสั่งตรวจในหัวข้อ 3 ก่อน ดู [ci.md](docs/ci.md)
+- **กติกาทีมในการรวมโค้ด:** งานเข้า `project-structure` ผ่าน pull request เท่านั้น job `lint`, `backend-test` และ `frontend` ต้องผ่าน และเพื่อนในทีมอย่างน้อย 1 คนรีวิวเทียบกับ SRS แล้วกด Approve ก่อน merge ผู้เขียนไม่ Approve งานตัวเอง และไม่ใช้ AI กด Approve แทนคน (เป็นกติกาที่ทีมถือปฏิบัติเอง ยังไม่ได้ตั้ง branch protection)
+- **CI ทุก pull request:** [ci.yml](.github/workflows/ci.yml) รัน lint, test, typecheck และ build รายละเอียดและข้อจำกัดดู [docs/ci.md](docs/ci.md)
 - **แจ้งข้อบกพร่อง:** เปิด [GitHub Issues](https://github.com/Nattasith0/p32-project-portfolio/issues) ระบุข้อกำหนด/รุ่นโค้ด สภาพแวดล้อม ขั้นตอน ผลคาดหวัง ผลจริงและหลักฐานสมมติ ติด `type:defect` และ severity เพียงหนึ่งป้าย: `severity:critical`, `severity:major` หรือ `severity:minor` ตรวจว่ามีป้ายชื่อครบก่อนใช้ ไม่ถือว่าตั้งป้ายบน GitHub แล้วจากไฟล์ตั้งค่าในเครื่อง
 - **รุ่นเอกสาร:** ใช้ tag เช่น `srs-v1.0` เมื่อฉบับนั้นผ่านทบทวนและผู้ใช้สั่งเผยแพร่ ไม่เปลี่ยน tag เดิมเพื่อกลบประวัติ
 - **การเผยแพร่:** อัปเป็นชุดที่ตรวจแล้วตามที่ตกลง ค่าตั้งจริงและข้อมูลสำรองไม่อยู่ใน Git

@@ -12,7 +12,7 @@ function readRevision(value) {
 
 // ตัดช่องว่างหัวท้ายให้ผู้ใช้ก่อน แล้วให้ฐานข้อมูลเป็นผู้ตรวจกฎจริง (ความยาว อักขระควบคุม ตัวอักษรย้อนทิศ และ < >)
 function readDisplayName(value) {
-  return typeof value === 'string' && value.isWellFormed() ? value.trim() : null
+  return typeof value === 'string' && value.isWellFormed() && !value.includes('\0') ? value.trim() : null
 }
 
 // v ใช้เปลี่ยนที่อยู่รูปเมื่อรูปเปลี่ยนเท่านั้น ไม่ใช่ตัวระบุบัญชี และไม่มีผลต่อการเลือกรูป
@@ -37,6 +37,9 @@ export function createProfileRouter({ webOrigin, requireSession, sessionService,
       return sendError(request, response, 409, 'PROFILE_CHANGED', 'โปรไฟล์ถูกเปลี่ยนแล้ว กรุณาโหลดข้อมูลล่าสุดก่อนบันทึกอีกครั้ง')
     }
     if (result === 'invalid') return invalid(request, response)
+    if (result === 'consent_required') {
+      return sendError(request, response, 403, 'CONSENT_REQUIRED', 'ต้องให้ความยินยอมเรื่องรูปโปรไฟล์ก่อนบันทึกรูป')
+    }
     if (result === 'not_found') return sendError(request, response, 404, 'PROFILE_NOT_FOUND', 'ไม่พบบัญชีที่ใช้งานได้')
     if (result !== 'saved') throw new TypeError('Unknown profile outcome')
     return response.json({ profile: await repository.get(request.auth.userId) })

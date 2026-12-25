@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { currentStage, daysUntil, examStages, stageStates, STAGES } from '../src/components/layout/studentStages.ts'
 
 test('the route follows the agreed course order', () => {
-  assert.deepEqual(STAGES.map((stage) => stage.label),
-    ['รายงาน 1', 'รายงาน 2', 'ขอทำต่อ', 'รายงาน 3', 'ขอสอบ', 'สอบ', 'แก้ไข', 'เข้าเล่ม', 'รับเล่ม'])
+  assert.deepEqual([...STAGES],
+    ['รายงานรอบ 1', 'รายงานรอบ 2', 'ขอทำโครงงานต่อ', 'รายงานรอบ 3', 'ขอสอบ', 'สอบ', 'แก้ไขหลังสอบ', 'ตรวจและเข้าเล่ม', 'ส่งเล่มสมบูรณ์'])
 })
 
 test('the first unfinished stage is the current one, and unknown data never becomes a claim', () => {

@@ -24,6 +24,8 @@ import { createExamRequestRepository } from './modules/exam-requests/exam-reques
 import { createPortfolioRepository } from './modules/portfolio/portfolio.repository.js'
 import { createPortfolioViewerRepository } from './modules/portfolio/portfolio-viewer.repository.js'
 import { createProfileRepository } from './modules/profile/profile.repository.js'
+import { createPrivacyRepository } from './modules/privacy/privacy.repository.js'
+import { createSignatureRepository } from './modules/signature/signature.repository.js'
 import { createSpecialCaseRepository } from './modules/special-cases/special-case.repository.js'
 import { createContinuationRepository } from './modules/continuation/continuation.repository.js'
 import { createDocumentHubRepository } from './modules/documents/document-hub.repository.js'
@@ -31,6 +33,17 @@ import { createWorkOverviewRepository } from './modules/overview/work-overview.r
 import { createReportSubmissionRepository } from './modules/reports/report-submission.repository.js'
 import { createReportNotificationsRepository } from './modules/reports/report-notifications.repository.js'
 import { readAuthConfig } from './config/auth.config.js'
+import { readLineConfig } from './config/line.config.js'
+import { readMailConfig } from './config/mail.config.js'
+import { readPartnerConfig } from './config/partner.config.js'
+import { createDataExportRepository } from './modules/exports/data-export.repository.js'
+import { createPartnerRepository } from './modules/partners/partner.repository.js'
+import { createP1p2Client } from './modules/exports/p1p2-client.js'
+import { createEmailWorker, createLineWorker } from './modules/notifications/delivery-worker.js'
+import { createLineClient } from './modules/notifications/line-client.js'
+import { createMailSender } from './modules/notifications/mail-sender.js'
+import { createNotificationRepository } from './modules/notifications/notification.repository.js'
+import { createDataImportRepository } from './modules/imports/data-import.repository.js'
 import { loadMockImportTools } from './modules/imports/import-preview.mock.js'
 import { createJwtService } from './security/jwt.js'
 import { createSessionCookie } from './modules/auth/session.cookie.js'
@@ -45,12 +58,17 @@ import { createAuthRepository } from './modules/auth/auth.repository.js'
 import { createAuthService } from './modules/auth/auth.service.js'
 import { hashPassword } from './security/password.js'
 
-const port = 3001
+const port = 3003
 let databasePool
 
 try {
     // ตรวจค่าตั้งก่อนโหลด pool และเปิดรับคำขอ
     const authConfig = readAuthConfig(process.env)
+    const mailConfig = readMailConfig(process.env, authConfig.environment)
+    const lineConfig = readLineConfig(process.env, authConfig.environment)
+    const line = lineConfig && { ...lineConfig, client: createLineClient(lineConfig) }
+    const partnerConfig = readPartnerConfig(process.env, authConfig.environment)
+    const partner = partnerConfig && { mode: partnerConfig.mode, client: createP1p2Client(partnerConfig) }
 
     const { pool } = await import('./database/pool.js')
     databasePool = pool
@@ -60,6 +78,7 @@ try {
     const dummyPasswordHash = await hashPassword(randomBytes(32).toString('hex'))
     const authService = createAuthService({
         findUserByUsername: authRepository.findUserByUsername,
+        findUserById: authRepository.findUserById,
         dummyPasswordHash,
     })
     const sessionRepository = createSessionRepository(pool)
@@ -109,8 +128,17 @@ try {
     const reportWorkflowEnabled =
         authConfig.environment === 'development' && process.env.P32_ENABLE_REPORT_SUBMISSION === 'true'
 
+    const notificationRepository = reportWorkflowEnabled ? createNotificationRepository(pool) : undefined
+
     const app = createApp({
+        notificationRepository,
+        emailMode: mailConfig === null ? 'off' : mailConfig.testRecipient ? 'test' : 'on',
+        line,
         mockImportTools,
+        dataImportRepository: reportWorkflowEnabled ? createDataImportRepository(pool) : undefined,
+        partnerRepository: reportWorkflowEnabled ? createPartnerRepository(pool) : undefined,
+        dataExportRepository: reportWorkflowEnabled ? createDataExportRepository(pool) : undefined,
+        partner,
         systemLogRepository: createSystemLogRepository(pool),
         courseDocumentsRepository: authConfig.environment === 'development' ? createCourseDocumentsRepository(pool) : undefined,
         courseScheduleRepository: authConfig.environment === 'development' ? createCourseScheduleRepository(pool) : undefined,
@@ -125,6 +153,8 @@ try {
         portfolioRepository: reportWorkflowEnabled ? createPortfolioRepository(pool) : undefined,
         portfolioViewerRepository: reportWorkflowEnabled ? createPortfolioViewerRepository(pool) : undefined,
         profileRepository: reportWorkflowEnabled ? createProfileRepository(pool) : undefined,
+        privacyRepository: reportWorkflowEnabled ? createPrivacyRepository(pool) : undefined,
+        signatureRepository: reportWorkflowEnabled ? createSignatureRepository(pool) : undefined,
         reportNotificationsRepository: reportWorkflowEnabled ? createReportNotificationsRepository(pool) : undefined,
         reportSubmissionRepository: reportWorkflowEnabled ? createReportSubmissionRepository(pool) : undefined,
         reportWindowRepository: reportWorkflowEnabled ? createReportWindowRepository(pool) : undefined,
@@ -150,6 +180,15 @@ try {
 
     // หากเปิดพอร์ตไม่สำเร็จ จะเข้า catch
     await once(server, 'listening')
+
+    if (notificationRepository && mailConfig) {
+        createEmailWorker({
+            repository: notificationRepository, sendMail: createMailSender(mailConfig), webOrigin: authConfig.webOrigin,
+        }).start()
+    }
+    if (notificationRepository && line) {
+        createLineWorker({ repository: notificationRepository, lineClient: line.client, webOrigin: authConfig.webOrigin }).start()
+    }
 
     console.log(`P32 API is running at http://127.0.0.1:${port}`)
 } catch (error) {

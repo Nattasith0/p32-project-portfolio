@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { FormEvent } from 'react'
 import { AuthApiError } from '../../api/authApi'
@@ -12,8 +13,9 @@ import type { StudentReportFileKind } from '../../api/studentReportApi'
 import type { ReportRound } from '../../api/reportRounds'
 import { getReportPdfInputError } from '../../api/reportFile'
 import { readReportProgress } from '../../api/reportProgress'
-import { describeReceiving, reportWindowErrorMessage } from '../../api/reportReceipt'
+import { describeReceiving, formatReportTime, reportWindowErrorMessage } from '../../api/reportReceipt'
 import type { ReportProgress } from '../../api/reportProgress'
+import SessionExpiredLink from '../auth/SessionExpiredLink'
 import CourseFormDownloads from '../courses/CourseFormDownloads'
 import { formatPdfSize, savePdfFile } from '../project-requests/pdfFiles'
 import ReportProgressDetails from './ReportProgressDetails'
@@ -22,9 +24,10 @@ import ReportReceivingStatus from './ReportReceivingStatus'
 import ReportRoundPicker from './ReportRoundPicker'
 import { reportDeadlineDate, studentReportStatusLabels } from './reportDisplay'
 import styles from './ReportWorkspace.module.css'
+import projectWork from '../../assets/project-work.webp'
+import AppIcon, { type IconName } from '../ui/AppIcon'
 import FileDrop from '../ui/FileDrop'
 import { Card, PageHead, Row, Rows, type Tone } from '../ui/Kit'
-import StageRoute from '../layout/StageRoute'
 
 type ProjectPage = Awaited<ReturnType<typeof listStudentReportProjects>>
 type ReportHistoryPage = Awaited<ReturnType<typeof listStudentReportHistory>>
@@ -83,6 +86,10 @@ function ReportVersionActors({ version }: { version: StudentReportHistoryVersion
 
 const reportTones: Record<StudentReportHistoryVersion['status'], Tone> = {
   awaiting_advisor: 'wait', changes_requested: 'bad', advisor_approved: 'ok',
+}
+
+const sentIcons: Record<StudentReportHistoryVersion['status'], IconName> = {
+  awaiting_advisor: 'clock', changes_requested: 'alert', advisor_approved: 'check',
 }
 
 function ReportVersionHistory({ projectId, roundNumber, initialPage }: {
@@ -211,6 +218,9 @@ function ReportPanel({ projectId, roundNumber, forms }: { projectId: string; rou
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  // ข้อความที่พิมพ์ค้างไว้ก่อนโหลดสถานะใหม่ ใช้เติมกลับลงฟอร์ม
+  const [draft, setDraft] = useState<{ progressSummary: string; nextSteps: string } | null>(null)
+  const formElement = useRef<HTMLFormElement>(null)
   const pendingSubmission = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -236,7 +246,10 @@ function ReportPanel({ projectId, roundNumber, forms }: { projectId: string; rou
   const accepting = receiving?.next ? describeReceiving(receiving.next, roundNumber).accepting : true
   const canSubmit = status === 'ready' && accepting && (report === null || report.status === 'changes_requested')
 
-  function reloadStatus() {
+  function reloadStatus(sent = false) {
+    // อ่านจากช่องโดยตรง เพราะระหว่างส่งช่องถูกปิดไว้และ FormData จะไม่มีค่า
+    const typed = (name: string) => formElement.current?.querySelector<HTMLTextAreaElement>(`textarea[name="${name}"]`)?.value ?? ''
+    setDraft(!sent && formElement.current ? { progressSummary: typed('progressSummary'), nextSteps: typed('nextSteps') } : null)
     setFile(null)
     setStatus('loading')
     setRefresh((current) => current + 1)
@@ -272,15 +285,12 @@ function ReportPanel({ projectId, roundNumber, forms }: { projectId: string; rou
       const version = await submitStudentReport(projectId, report?.versionNumber ?? null, file, controller.signal, progress, roundNumber)
       if (controller.signal.aborted) return
       setNotice(`ส่งรายงานรุ่นที่ ${version} แล้ว`)
-      reloadStatus()
+      reloadStatus(true)
     } catch (error) {
       if (controller.signal.aborted) return
       setError(submissionMessage(error))
-      if (apiStatus(error) === 401) {
-        setStatus('unauthenticated')
-      } else {
-        reloadStatus()
-      }
+      // โหลดใหม่เฉพาะเมื่อสถานะหรือสิทธิ์เปลี่ยน กรณีอื่นคงฟอร์มและไฟล์ไว้ให้ลองส่งอีกครั้ง
+      if ([403, 404, 409].includes(apiStatus(error) ?? 0)) reloadStatus()
     } finally {
       if (!controller.signal.aborted) {
         pendingSubmission.current = null
@@ -292,9 +302,44 @@ function ReportPanel({ projectId, roundNumber, forms }: { projectId: string; rou
   const sentMessage = report && {
     awaiting_advisor: 'รอที่ปรึกษาตรวจ', changes_requested: 'ที่ปรึกษาส่งกลับให้แก้ไข', advisor_approved: 'ที่ปรึกษารับรองแล้ว',
   }[report.status]
+  const quoted = history?.versions.find((version) => version.advisorFeedback)
+  const closesAt = receiving?.next?.decision === 'window' ? receiving.next.closesAt : null
+  const receivingStatus = receiving && <ReportReceivingStatus receiving={receiving} roundNumber={roundNumber} />
 
   return (
     <>
+      <aside className={styles.reportAside} aria-label={`ข้อมูลประกอบรายงานรอบที่ ${roundNumber}`}>
+        <Image src={projectWork} alt="" sizes="320px" priority />
+        {status === 'ready' && (
+          <>
+            {quoted && (
+              <figure>
+                <figcaption>{quoted === report ? 'ข้อความจากที่ปรึกษา' : `ข้อความของฉบับ ${quoted.versionNumber}`}</figcaption>
+                <blockquote>{quoted.advisorFeedback}</blockquote>
+              </figure>
+            )}
+            {closesAt && <p className={styles.dueChip}><AppIcon name="calendar" /><span>ปิดรับ <time dateTime={closesAt}>{formatReportTime(closesAt)}</time></span></p>}
+            {history?.dueOn && <p>กำหนดส่งตามปฏิทินรายวิชา <time dateTime={history.dueOn}>
+              {reportDeadlineDate.format(new Date(history.dueOn + 'T00:00:00Z'))}
+            </time></p>}
+            {!history?.dueOn && !closesAt && <p>ยังไม่ได้ระบุกำหนดส่งสำหรับรอบนี้</p>}
+            {accepting && receivingStatus}
+            {report && history && (
+              <details className={styles.fold}>
+                <summary><AppIcon name="documents" />ฉบับที่ส่งแล้ว<AppIcon name="chevronDown" /></summary>
+                <ReportVersionHistory projectId={projectId} roundNumber={roundNumber} initialPage={history} />
+              </details>
+            )}
+          </>
+        )}
+        {forms && (
+          <details className={styles.fold}>
+            <summary><AppIcon name="book" />แบบฟอร์ม Word<AppIcon name="chevronDown" /></summary>
+            {forms}
+          </details>
+        )}
+      </aside>
+
       <section className={styles.reportMain} aria-labelledby="student-report-status">
         <h2 id="student-report-status" className="visually-hidden">สถานะรายงานรอบที่ {roundNumber}</h2>
         {notice && <p role="status" className={styles.sent}>{notice}</p>}
@@ -302,29 +347,24 @@ function ReportPanel({ projectId, roundNumber, forms }: { projectId: string; rou
         {status === 'loading' && <p role="status">กำลังโหลดสถานะรายงาน…</p>}
         {status === 'error' && <p role="alert">โหลดสถานะรายงานไม่สำเร็จ</p>}
         {status === 'unauthenticated' && <a href="/">เข้าสู่ระบบอีกครั้ง</a>}
-        {status === 'ready' && (
-          <p className={styles.deadline}>{history?.dueOn ? <>กำหนดส่งตามปฏิทินรายวิชา <time dateTime={history.dueOn}>
-            {reportDeadlineDate.format(new Date(history.dueOn + 'T00:00:00Z'))}
-          </time></> : 'ยังไม่ได้ระบุกำหนดส่งสำหรับรอบนี้'}</p>
-        )}
-        {status === 'ready' && receiving && <ReportReceivingStatus receiving={receiving} roundNumber={roundNumber} />}
-        {canSubmit && !report && <p className={styles.fileNote}>ยังไม่มีรายงานสำหรับรอบนี้</p>}
+        {status === 'ready' && !accepting && receivingStatus}
         {canSubmit && (
-          <form className={`${styles.form} ${styles.taskForm}`} onSubmit={handleSubmit}>
+          <form ref={formElement} className={`${styles.form} ${styles.taskForm}`} onSubmit={handleSubmit}>
             <label htmlFor="student-report-progress">สรุปผลการดำเนินงาน</label>
             <textarea
               id="student-report-progress" name="progressSummary" rows={4} maxLength={4000}
-              defaultValue={report?.progress?.progressSummary} disabled={sending} required
+              defaultValue={draft?.progressSummary ?? report?.progress?.progressSummary} disabled={sending} required
               aria-describedby="student-report-progress-help"
             />
             <label htmlFor="student-report-next-steps">งานที่จะทำต่อ</label>
             <textarea
               id="student-report-next-steps" name="nextSteps" rows={4} maxLength={4000}
-              defaultValue={report?.progress?.nextSteps} disabled={sending} required
+              defaultValue={draft?.nextSteps ?? report?.progress?.nextSteps} disabled={sending} required
               aria-describedby="student-report-progress-help"
             />
             <small id="student-report-progress-help">กรอกทั้งสองช่อง ช่องละ 1–2,000 ตัวอักษร</small>
-            <label htmlFor="student-report-pdf">ไฟล์รายงาน ENG.P.01 และ ENG.P.02</label>
+            <label htmlFor="student-report-pdf">แนบรายงาน</label>
+            <small id="student-report-pdf-help">รวม ENG.P.01 และ ENG.P.02 เป็น PDF ไฟล์เดียว ไม่เกิน 5 MiB</small>
             <FileDrop
               id="student-report-pdf" aria-describedby="student-report-pdf-help" disabled={sending} required
               onChange={(event) => {
@@ -333,40 +373,29 @@ function ReportPanel({ projectId, roundNumber, forms }: { projectId: string; rou
                 setNotice('')
               }}
             />
-            <small id="student-report-pdf-help">รวมทั้งสองแบบเป็น PDF เดียว ขนาดไม่เกิน 5 MiB</small>
             {error && <p role="alert" className={styles.error}>{error}</p>}
+            <SessionExpiredLink message={error} />
             <button type="submit" className={styles.primaryButton} disabled={sending || !file}>
               {sending ? 'กำลังส่งรายงาน…' : report ? 'ส่งฉบับแก้ไข' : 'ส่งให้ที่ปรึกษา'}
+              {!sending && <AppIcon name="arrowRight" />}
             </button>
           </form>
         )}
         {status === 'ready' && !canSubmit && (report ? (
           <>
-            {!notice && <p className={styles.sent}>ส่งรายงานรอบ {roundNumber} ฉบับ {report.versionNumber} แล้ว {sentMessage}</p>}
+            {!notice && <p className={styles.sent} data-tone={reportTones[report.status]}>
+              <AppIcon name={sentIcons[report.status]} />
+              ส่งรายงานรอบ {roundNumber} ฉบับ {report.versionNumber} แล้ว {sentMessage}
+            </p>}
             <ReportProgressDetails progress={report.progress} />
           </>
         ) : <p>ยังไม่มีรายงานสำหรับรอบนี้</p>)}
         {status !== 'loading' && status !== 'unauthenticated' && (
-          <button type="button" className={styles.secondaryButton} onClick={reloadStatus} disabled={sending}>
+          <button type="button" className={styles.secondaryButton} onClick={() => reloadStatus()} disabled={sending}>
             โหลดสถานะล่าสุด
           </button>
         )}
       </section>
-
-      <div className={styles.reportAside}>
-        {status === 'ready' && report?.advisorFeedback && (
-          <Card title="ข้อเสนอแนะจากที่ปรึกษา">
-            <Rows>
-              <Row title={`รอบ ${roundNumber} ฉบับ ${report.versionNumber}`} note={report.advisorFeedback}
-                tag={studentReportStatusLabels[report.status]} tone={reportTones[report.status]} />
-            </Rows>
-          </Card>
-        )}
-        {status === 'ready' && report && history && (
-          <ReportVersionHistory projectId={projectId} roundNumber={roundNumber} initialPage={history} />
-        )}
-        {forms}
-      </div>
     </>
   )
 }
@@ -407,10 +436,7 @@ export default function StudentReportWorkspace({ initialRound = 1, initialProjec
 
   return (
     <section>
-      <PageHead title="ส่งรายงานโครงงาน">
-        {selectedProject && <p>{selectedProject.groupLabel} · {selectedProject.courseCode} · เทอม {selectedProject.termCode}/{selectedProject.academicYear}</p>}
-        {selectedProject && <StageRoute key={selectedProject.projectId} projectId={selectedProject.projectId} />}
-      </PageHead>
+      {!selectedProject && <PageHead title="ส่งรายงานโครงงาน" />}
       <div className={styles.reportGrid}>
         {error === 'unauthenticated' && <p>กรุณา<a href="/">เข้าสู่ระบบ</a>เพื่อดูโครงงานของคุณ</p>}
         {error === 'forbidden' && <p role="alert">หน้านี้สำหรับบัญชีนักศึกษาในโครงงาน</p>}
@@ -429,18 +455,23 @@ export default function StudentReportWorkspace({ initialRound = 1, initialProjec
         {page && page.projects.length === 0 && <p>ไม่พบโครงงานที่คุณเข้าถึงได้</p>}
         {page && page.projects.length > 0 && (
           <div className={styles.reportPickers}>
-            <h2>รายงานรอบที่ {roundNumber}</h2>
-            <div className={styles.projectPicker}>
-              <label htmlFor="student-report-project">โครงงาน</label>
-              <select id="student-report-project" value={selectedId} onChange={(event) => setSelectedId(event.currentTarget.value)}>
-                {page.projects.map((project) => (
-                  <option key={project.projectId} value={project.projectId}>
-                    {project.groupLabel} · {project.courseCode} · เทอม {project.termCode}/{project.academicYear}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {selectedProject && <ReportRoundPicker roundNumber={roundNumber} onChange={setRoundNumber} />}
+            <h1>ส่งรายงานรอบ {roundNumber}</h1>
+            {selectedProject && <p><AppIcon name="folder" />{selectedProject.groupLabel} · {selectedProject.courseCode} เทอม {selectedProject.termCode}/{selectedProject.academicYear}</p>}
+            {/* ตัวเลือกอยู่นอกส่วนที่โหลดใหม่ตามรอบ จึงไม่เสียโฟกัสเมื่อเปลี่ยนรอบ */}
+            <details className={styles.switcher}>
+              <summary>{page.projects.length > 1 ? 'เปลี่ยนรอบหรือโครงงาน' : 'เปลี่ยนรอบ'}</summary>
+              {selectedProject && <ReportRoundPicker roundNumber={roundNumber} onChange={setRoundNumber} />}
+              <div className={styles.projectPicker}>
+                <label htmlFor="student-report-project">โครงงาน</label>
+                <select id="student-report-project" value={selectedId} onChange={(event) => setSelectedId(event.currentTarget.value)}>
+                  {page.projects.map((project) => (
+                    <option key={project.projectId} value={project.projectId}>
+                      {project.groupLabel} · {project.courseCode} · เทอม {project.termCode}/{project.academicYear}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </details>
           </div>
         )}
         {page && (after !== null || page.nextCursor !== null) && (

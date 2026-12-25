@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P1P2 จำลอง</title>
+<style>
+  body { font: 16px/1.6 "IBM Plex Sans Thai", "Leelawadee UI", sans-serif; margin: 0 auto; max-width: 760px; padding: 24px 16px; color: #1c2733; background: #f4f6f8; }
+  article { background: #fff; border: 1px solid #d5dce3; border-radius: 8px; padding: 16px; margin: 16px 0; overflow-wrap: anywhere; }
+  h1 { font-size: 22px; margin: 0; } h2 { font-size: 16px; margin: 0; }
+  button { font: inherit; min-height: 44px; padding: 0 16px; margin: 8px 8px 0 0; border-radius: 6px; border: 1px solid #5c6b7a; background: #fff; cursor: pointer; }
+  pre { white-space: pre-wrap; font-size: 13px; background: #f4f6f8; padding: 12px; }
+</style>
+</head>
+<body>
+<h1>P1P2 จำลอง (ใช้ทดลองในเครื่องเท่านั้น)</h1>
+<p>แพ็ก IF03 ที่ P32 ส่งมาจะแสดงที่นี่ คนฝั่ง P1P2 เป็นผู้กดรับหรือไม่รับ</p>
+<label><input type="checkbox" id="down"> จำลองว่า P1P2 ใช้งานไม่ได้</label>
+<main id="list" aria-live="polite"></main>
+<script>
+  const list = document.getElementById('list')
+  const down = document.getElementById('down')
+  const labels = { preview: 'รอตรวจ', committed: 'รับแล้ว', rejected: 'ไม่รับ' }
+  const post = (path, body) => fetch(path, { method: 'POST', body: JSON.stringify(body) }).then(load)
+  const add = (parent, tag, text) => { const node = document.createElement(tag); node.textContent = text; parent.append(node); return node }
+  let shown = ''
+  async function load() {
+    const text = await (await fetch('/inbox')).text()
+    if (text === shown) return
+    shown = text
+    const data = JSON.parse(text)
+    down.checked = data.down
+    list.replaceChildren()
+    if (!data.batches.length) add(list, 'p', 'ยังไม่มีแพ็กเข้ามา')
+    for (const { pack, receipt } of data.batches) {
+      const card = add(list, 'article', '')
+      add(card, 'h2', pack.batch_id)
+      add(card, 'p', `${labels[receipt.status]} · ${pack.records.length} โครงงาน · ${pack.period.academic_year_id} ภาคเรียน ${pack.period.term_id}`)
+      if (receipt.status === 'preview') {
+        add(card, 'button', 'รับแพ็กนี้').onclick = () => post('/inbox/decide', { id: receipt.import_batch_id, status: 'committed' })
+        add(card, 'button', 'ไม่รับ').onclick = () => post('/inbox/decide', { id: receipt.import_batch_id, status: 'rejected' })
+      }
+      const details = add(card, 'details', '')
+      add(details, 'summary', 'ดูข้อมูลที่ได้รับ')
+      add(details, 'pre', JSON.stringify(pack, null, 2))
+    }
+  }
+  down.onchange = () => post('/inbox/down', { down: down.checked })
+  load()
+  setInterval(load, 2000)
+</script>
+</body>
+</html>

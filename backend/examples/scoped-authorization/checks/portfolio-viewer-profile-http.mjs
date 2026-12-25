@@ -5,7 +5,7 @@ import sharp from 'sharp'
 import { createPortfolioRepository } from '../../../src/modules/portfolio/portfolio.repository.js'
 import { createPortfolioViewerRepository } from '../../../src/modules/portfolio/portfolio-viewer.repository.js'
 import { createProfileRepository } from '../../../src/modules/profile/profile.repository.js'
-import { addUser, createFixtureDatabase, id } from './support/fixture-database.mjs'
+import { addUser, createFixtureDatabase, grantConsents, id } from './support/fixture-database.mjs'
 import { startHttpApp } from './support/http-app.mjs'
 
 // PLAN-11/18 + โปรไฟล์บัญชี: ตรวจผ่าน Express จริง session/CSRF จริง และฐานข้อมูลที่ลง migration ครบ
@@ -28,6 +28,8 @@ before(async () => {
   await database.query("INSERT INTO p32.project_participants VALUES ($1, $2, 'student'), ($1, $3, 'student'), ($1, $4, 'advisor')", [project, ownerA, ownerB, advisor])
   await database.query("INSERT INTO p32.internal_student_statuses (user_id, source, status) VALUES ($1, 'fixture', 'verified')", [viewer])
   await database.query("UPDATE p32.internal_student_status_sources SET enabled = TRUE WHERE source = 'fixture'")
+  // กติกาความยินยอมมีชุดตรวจของตัวเอง ชุดนี้ถือว่าเจ้าของยินยอมแล้ว
+  for (const user of [ownerA, ownerB, outsider]) await grantConsents(database, user)
   app = await startHttpApp(database, (db) => ({
     portfolioRepository: createPortfolioRepository(db),
     portfolioViewerRepository: createPortfolioViewerRepository(db),
@@ -49,6 +51,7 @@ const photo = (format, options = {}) => sharp({ create: { width: 800, height: 40
 
 test('profile: every login role reads only its own account and the data is read-only except name and avatar', async () => {
   assert.equal((await api('/profile')).status, 401)
+  assert.equal((await api('/portfolio/shared/%E0%A4%A', { actor: viewer })).status, 400, 'a malformed path is a client error')
   for (const [user, role] of [[ownerA, 'student'], [advisor, 'advisor'], [viewer, 'portfolio_viewer'], [admin, 'system_admin']]) {
     const { profile } = await json(await api('/profile', { actor: user }))
     assert.deepEqual(Object.keys(profile).sort(), ['accountStatus', 'avatarVersion', 'displayName', 'email', 'revision', 'roles', 'username'])
@@ -71,7 +74,7 @@ test('profile name: updates session data immediately, survives reload and new lo
     { revision: 0, displayName: 'x', email: 'a@b.c' }, { revision: 0, displayName: 'x', username: 'z' }, { revision: 0, displayName: 'x', status: 'verified' },
     { displayName: 'x' }, { revision: -1, displayName: 'x' }, { revision: 0, displayName: 7 }, { revision: 0, displayName: '' }, { revision: 0, displayName: '   ' },
     { revision: 0, displayName: '<img src=x onerror=alert(1)>' }, { revision: 0, displayName: '<script>alert(1)</script>' },
-    { revision: 0, displayName: 'a\nb' }, { revision: 0, displayName: 'a\u202Eb' }, { revision: 0, displayName: 'x'.repeat(81) },
+    { revision: 0, displayName: 'a\nb' }, { revision: 0, displayName: 'a\0b' }, { revision: 0, displayName: 'a\u202Eb' }, { revision: 0, displayName: 'x'.repeat(81) },
   ]) assert.equal((await put(ownerA, body)).status, 400, JSON.stringify(body).slice(0, 60))
 
   const saved = await json(await put(ownerA, { revision: 0, displayName: '  สมชาย ใจดี  ' }))

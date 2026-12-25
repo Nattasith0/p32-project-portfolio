@@ -188,10 +188,13 @@
 | GET | `/courses/:offeringId/announcements/:announcementId/image/:revision` | ผู้เข้าถึงรายวิชา | ตรวจแล้ว |
 | POST | `/report-notifications/:projectId/:round/:version/:kind/read` | ผู้รับแจ้งเตือน | คนอื่นได้ 404 |
 | PUT, DELETE | `/profile`, `/profile/avatar` | บัญชีตนเอง | ไม่รับรหัสผู้ใช้จากคำขอ |
+| GET, POST, PUT | `/course-manager/imports`, `/admin/reference-imports` (`/`, `/preview`, `/confirm`, `/received/:receivedId/reject`, `/people`, `/people/:personRefId`) | ผู้ดูแลรายวิชา / ผู้ดูแลระบบ | เพิ่ม 25 ธันวาคม 2569 หลังรอบตรวจนี้ ดู [ชุดทดสอบและกติกา](data-imports.md) |
+| GET, POST | `/import-batches` (`/`, `/:receivedId`) | P1P2 หรือ P3.1 ด้วย X-API-Key ไม่ใช้ session | เพิ่ม 25 ธันวาคม 2569 หลังรอบตรวจนี้ ดู [ชุดทดสอบและกติกา](partner-imports.md) |
+| GET, POST | `/course-manager/exports` (`/`, `/preview`, `/:exportId/pack`, `/:exportId/deliver`, `/:exportId/receipt`) | ผู้ดูแลรายวิชานั้น | เพิ่ม 25 ธันวาคม 2569 หลังรอบตรวจนี้ ดู [ชุดทดสอบและกติกา](data-exports.md) |
 | POST | `/admin/imports/mock-preview`, `/mock-confirm` | ผู้ดูแลระบบ | ปิดในรอบตรวจนี้ มีชุดทดสอบเดิมใน `backend/test/` |
 
 ชนิดไฟล์ที่เปิดดาวน์โหลด: PDF, XLSX, หน้าพิมพ์ HTML, รูป WebP (ประกาศ โปรไฟล์ เจ้าของผลงาน) และแบบฟอร์ม Word ของ ENGSE212 เทอม 2/2569
 
 ## ยังรอ
 
-ผู้ชม Portfolio ตรวจด้วยสถานะนักศึกษาจำลองเท่านั้น แหล่งสถานะจริงรอคู่ทีม (TBD-03) Login กลางและ IF01–IF03 ยังไม่มีเส้นทางจริง
+ผู้ชม Portfolio ตรวจด้วยสถานะนักศึกษาจำลองเท่านั้น แหล่งสถานะจริงรอคู่ทีม (TBD-03) Login กลางยังไม่มีเส้นทางจริง และ IF01–IF03 ยังไม่ได้ทดสอบกับคู่ทีม

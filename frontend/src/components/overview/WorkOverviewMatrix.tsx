@@ -43,9 +43,9 @@ export default function WorkOverviewMatrix({ area }: { area: OverviewArea }) {
       {projects === null ? <OverviewStatus error={error} reload={reload} /> : !selected ? (
         <p className={styles.notice}>{wording[area].empty}</p>
       ) : (
-        <div className={styles.layout}>
-          <Card title={`ทุกกลุ่ม ${offering}`}>
-            <ul className={styles.legend}>
+        <>
+          <section className={styles.matrix} aria-label={`ทุกกลุ่ม ${offering}`}>
+            <ul className={styles.legend} aria-label="ความหมายของเครื่องหมาย">
               {(Object.keys(marks) as OverviewState[]).map((state) => (
                 <li key={state}><span className={styles.mark} data-state={state} aria-hidden="true">{marks[state]}</span>{stateLabels[state]}</li>
               ))}
@@ -69,7 +69,7 @@ export default function WorkOverviewMatrix({ area }: { area: OverviewArea }) {
                         return (
                           <td key={stage}>
                             <span className={styles.mark} data-state={state} title={stateLabels[state]}>
-                              <span aria-hidden="true">{marks[state]}</span><span className="visually-hidden">{stateLabels[state]}</span>
+                              {state === 'you' ? stateLabels.you : <><span aria-hidden="true">{marks[state]}</span><span className="visually-hidden">{stateLabels[state]}</span></>}
                             </span>
                           </td>
                         )
@@ -79,8 +79,7 @@ export default function WorkOverviewMatrix({ area }: { area: OverviewArea }) {
                 </tbody>
               </table>
             </div>
-          </Card>
-          <div className={styles.detail}>
+          </section>
           <Card title={selected.groupLabel}>
             <Rows>{stages.map(([stage, , title]) => {
               const state = selected.stages[stage]?.state ?? 'none'
@@ -93,8 +92,7 @@ export default function WorkOverviewMatrix({ area }: { area: OverviewArea }) {
               )
             })}</Rows>
           </Card>
-          </div>
-        </div>
+        </>
       )}
     </div>
   )

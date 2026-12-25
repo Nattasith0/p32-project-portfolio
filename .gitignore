@@ -7,6 +7,9 @@ node_modules/
 !.env.example
 !.env.migrations.example
 !.env.seed.example
+!.env.mail.example
+!.env.line.example
+!.env.partners.example
 
 # บันทึกการทำงาน
 *.log

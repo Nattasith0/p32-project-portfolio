@@ -79,6 +79,10 @@ async function startHttpFixture(t) {
         response.json({ ok: true })
     })
 
+    app.get('/items/:id', (request, response) => {
+        response.json({ ok: true })
+    })
+
     app.use(createApiErrorHandler({
         logger: {
             error(...args) {
@@ -214,6 +218,22 @@ test('returns HTTP 400 for malformed JSON without logging its body', async (t) =
     )
 
     assert.deepEqual(fixture.logs, [])
+})
+
+test('returns HTTP 400 for a malformed percent-encoded path without logging it', async (t) => {
+    const { send, logs } = await startHttpFixture(t)
+
+    for (const path of ['/items/%E0%A4%A', '/items/%']) {
+        assertFailure(
+            await send(path),
+            400,
+            'INVALID_REQUEST',
+            'ข้อมูลคำขอไม่ถูกต้อง',
+        )
+    }
+
+    assert.equal((await send('/items/%E0%B8%81')).statusCode, 200)
+    assert.deepEqual(logs, [])
 })
 
 test('returns HTTP 413 when the JSON body exceeds the limit', async (t) => {

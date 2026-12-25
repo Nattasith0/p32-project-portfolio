@@ -428,7 +428,7 @@ createApp รับ webOrigin, requireSession, authService, jwtService, sessionS
 sessionCookie, loginCsrfProtection, loginCsrfCookie และ logger ไม่อ่าน .env หรือเปิดพอร์ตเอง
 ประกอบ requestContext, health route, Origin guard หน้า auth router, 404 และ error handler ตามลำดับ
 server โหลด config/pool และประกอบ JWT/cookie/repository/service/middleware
-แล้วเปิดรับเฉพาะ 127.0.0.1:3001 ในสภาพแวดล้อมพัฒนาปัจจุบัน
+แล้วเปิดรับเฉพาะ 127.0.0.1:3003 ในสภาพแวดล้อมพัฒนาปัจจุบัน
 
 requestContext สร้าง UUID ใหม่ในทุกคำขอ ไม่เชื่อ request ID ที่ client ส่งมา
 กำหนด X-Request-Id และใช้ค่าเดียวกันใน request_id ของ error response
@@ -513,8 +513,16 @@ hash นี้ไม่ใช่การเข้ารหัสหรือห
 การเปลี่ยน IP/password/query ไม่รีเซ็ต account quota และไม่มีคำสั่งปิดบัญชีถาวรจาก limiter
 ทั้งสองตัวใช้ MemoryStore แยก instance สร้างครั้งเดียวต่อ router และ store error ไม่ปล่อยผ่าน
 MemoryStore นับเฉพาะ process และรีสตาร์ตล้างตัวนับ ต้องใช้ shared store เมื่อติดตั้งหลาย process
-ก่อนติดตั้งจริงต้องทวน quota สำหรับ IP ร่วมกัน กำหนด trust proxy ตาม topology จริง
-ปัจจุบัน app ใช้ค่าเริ่มต้น trust proxy=false และ IPv6 IP quota จัดกลุ่ม /56
+
+### โควตาแยกตามต้นทางของผู้ใช้ (CFR-04.11, 24 ธันวาคม 2569)
+
+`frontend/server.mjs` ต่อที่อยู่ของผู้เชื่อมต่อท้าย `X-Forwarded-For` ทุกคำขอ ส่วน Backend ตั้ง `trust proxy` เป็น `loopback`
+และอ่านจากท้าย ค่าที่ผู้ใช้ปลอมมาอยู่ด้านหน้าจึงไม่ถูกใช้ IPv6 จัดกลุ่ม /56
+`next.config.ts` ไม่ยอมเปิดเว็บถ้าเริ่มด้วย `next dev` หรือ `next start` ตรงๆ เพราะจะปลอมต้นทางได้
+
+- ผู้ใช้ที่ออกอินเทอร์เน็ตด้วยที่อยู่เดียวกัน เช่น Wi-Fi มหาวิทยาลัยผ่าน NAT ยังใช้ 60 ครั้ง/นาทีร่วมกัน ทวนตัวเลขเมื่อรู้เครือข่ายจริง
+- ถ้ามี reverse proxy (เช่น nginx) บนเครื่องเดียวกัน ต้องให้ต่อท้าย `X-Forwarded-For` ด้วย ถ้าไม่ต่อ ผู้ใช้จะปลอมต้นทางได้
+- ถ้า proxy หรือหน้าเว็บอยู่คนละเครื่องกับ Backend ต้องปรับ `trust proxy` ใน `backend/src/app.js` ก่อนใช้จริง
 
 ถ้า startSession คืน metadata แล้วขั้นลงนาม/เขียน cookies/ตอบสำเร็จล้มเหลว
 controller พยายาม await revokeSession ของ session ใหม่ และคืน cookie headers เดิมเมื่อยังไม่ส่ง headers

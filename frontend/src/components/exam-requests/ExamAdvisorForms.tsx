@@ -5,20 +5,23 @@ import { certifyExamRequest, returnExamRequest } from '../../api/examRequestApi'
 import ExamActionForm from './ExamActionForm'
 import styles from '../reports/ReportWorkspace.module.css'
 import FileDrop from '../ui/FileDrop'
+import SigningForm from '../signature/SigningForm'
+import { examSigningPath } from '../../api/signingApi'
 
-// FR-07.04 และ FR-07.06: รับรองพร้อมเอกสารลงนาม หรือส่งกลับพร้อมข้อเสนอแนะ ผูกกับคำขอฉบับที่แสดงอยู่
+// FR-07.04, FR-07.06 และ CFR-07: รับรองพร้อมเอกสารลงนาม (แนบเองหรือลงลายเซ็นในระบบ) หรือส่งกลับพร้อมข้อเสนอแนะ ผูกกับคำขอฉบับที่แสดงอยู่
 export default function ExamAdvisorForms({ requestId, version, onSaved }: {
   requestId: string
   version: number
-  onSaved: () => void
+  onSaved: (notice?: string) => void
 }) {
   const id = useId()
-  const [outcome, setOutcome] = useState<'certify' | 'return'>('certify')
+  const [outcome, setOutcome] = useState<'certify' | 'sign' | 'return'>('certify')
   return (
     <>
       <fieldset className={styles.reviewChoices}>
         <legend>ผลพิจารณาของที่ปรึกษา</legend>
-        <label><input type="radio" name={id + '-outcome'} checked={outcome === 'certify'} onChange={() => setOutcome('certify')} />รับรองพร้อม PDF ลงนาม</label>
+        <label><input type="radio" name={id + '-outcome'} checked={outcome === 'certify'} onChange={() => setOutcome('certify')} />แนบ PDF ที่เซ็นแล้ว</label>
+        <label><input type="radio" name={id + '-outcome'} checked={outcome === 'sign'} onChange={() => setOutcome('sign')} />ลงลายเซ็นในระบบ</label>
         <label><input type="radio" name={id + '-outcome'} checked={outcome === 'return'} onChange={() => setOutcome('return')} />ส่งกลับให้แก้ไข</label>
       </fieldset>
       <div hidden={outcome !== 'certify'}>
@@ -40,6 +43,7 @@ export default function ExamAdvisorForms({ requestId, version, onSaved }: {
         )}
       </ExamActionForm>
       </div>
+      {outcome === 'sign' && <SigningForm path={examSigningPath(requestId)} submitLabel="รับรองและลงลายเซ็น" onSigned={(reference) => onSaved(`รับรองและลงลายเซ็นในคำขอฉบับที่ ${version} แล้ว รหัสอ้างอิง ${reference}`)} />}
       <div hidden={outcome !== 'return'}>
       <ExamActionForm heading={`ส่งกลับให้แก้ไขฉบับที่ ${version}`} submitLabel="ส่งคำขอกลับ" onSaved={onSaved}
         send={(data, signal) => returnExamRequest(requestId, data, signal)}>

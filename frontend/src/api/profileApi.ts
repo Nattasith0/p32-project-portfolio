@@ -23,6 +23,7 @@ export function profileErrorMessage(error: unknown) {
   if (error instanceof ProfileError) {
     if (error.status === 401) return 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง'
     if (error.status === 409) return 'โปรไฟล์ถูกเปลี่ยนจากอีกหน้าต่าง กรุณาโหลดข้อมูลล่าสุดก่อนบันทึกอีกครั้ง'
+    if (error.code === 'CONSENT_REQUIRED') return 'ต้องให้ความยินยอมเรื่องรูปโปรไฟล์ก่อนบันทึกรูป'
     if (error.status === 413) return 'รูปโปรไฟล์ต้องมีขนาดไม่เกิน 2 MiB'
     if (error.code === 'INVALID_AVATAR_IMAGE') return error.message || 'ใช้รูปนี้ไม่ได้ กรุณาเลือกรูป JPEG, PNG หรือ WebP ที่ไม่ใช่ภาพเคลื่อนไหว'
     if (error.status === 400) return 'ชื่อที่แสดงต้องมี 1–80 ตัวอักษร ไม่มีช่องว่างหัวท้าย ไม่ขึ้นบรรทัดใหม่ และไม่ใช้ < >'

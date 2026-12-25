@@ -15,6 +15,7 @@ import PortfolioDraftEditor from './PortfolioDraftEditor'
 import PortfolioPreview from './PortfolioPreview'
 import { PageHead } from '../ui/Kit'
 import design from './PortfolioWorkspace.module.css'
+import { usePrivacy } from '../privacy/usePrivacy'
 
 type Filter = 'all' | 'selected' | 'new'
 type View = { kind: 'list' } | { kind: 'edit' | 'detail'; project: PortfolioProject }
@@ -33,6 +34,7 @@ function PortfolioBody() {
   const [search, setSearch] = useState(''), [filter, setFilter] = useState<Filter>('all')
   const [page, setPage] = useState<PortfolioPage | null>(null)
   const [busy, setBusy] = useState(true), [error, setError] = useState(''), [notice, setNotice] = useState('')
+  const privacy = usePrivacy()
   const [view, setView] = useState<View>({ kind: 'list' })
   const request = useRef<AbortController | null>(null), picker = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -87,6 +89,7 @@ function PortfolioBody() {
   }
   function refreshProject(projectId: string, draft: PortfolioDraft | null) {
     setPage(current => current && ({ ...current, projects: current.projects.map(p => p.projectId === projectId ? { ...p, draft } : p) }))
+    privacy.reload()
     setView(current => current.kind !== 'list' && current.project.projectId === projectId ? { ...current, project: { ...current.project, draft } } : current)
   }
   if (view.kind === 'edit') return <PortfolioDraftEditor key={view.project.projectId} project={view.project} onSaved={draft => refreshProject(view.project.projectId, draft)} onBack={() => navigate({ kind: 'list' }, true, false)} onPreview={() => navigate({ kind: 'detail', project: view.project })} />
@@ -105,6 +108,7 @@ function PortfolioBody() {
     </div></section>
     <nav className={design.modes} aria-label="โหมดของ Portfolio"><div><button className={design.mode} type="button" aria-pressed={!mode.preview} onClick={() => { if (mode.preview) load(false) }}>จัดการผลงาน</button><button className={design.mode} type="button" aria-pressed={mode.preview} onClick={() => { if (!mode.preview) load(true) }}>ตัวอย่างส่วนตัว</button></div>{access?.items.includes('portfolio-viewer') && <Link className={design.back} href="/portfolio/shared">ชมผลงานผู้อื่น →</Link>}</nav>
     {mode.preview && <div className={design.info}><strong>เฉพาะคุณเท่านั้น</strong><p>การเลือกแสดงในหน้านี้ไม่ได้เปิดผลงานหรือไฟล์ให้ผู้ชม การเปิดชมตั้งแยกในหน้าแก้ไขผลงาน</p></div>}
+    {privacy.mine && !privacy.mine.consents.portfolio_share.granted && projects.some(p => p.draft?.shareWork) && <div className={design.info} role="status"><strong>ผลงานที่เปิดไว้ถูกซ่อนอยู่</strong><p>ผู้ชมจะเห็นเมื่อคุณให้ความยินยอมเรื่องการแชร์ Portfolio ในหน้าแก้ไขผลงานหรือ<Link href="/profile">หน้าโปรไฟล์</Link></p></div>}
     <div className={design.toolbar}><label className={design.search}><span className={design.srOnly}>ค้นหาชื่อผลงานหรือทักษะ</span><input type="search" aria-label="ค้นหาชื่อผลงานหรือทักษะ" placeholder="ค้นหาชื่อผลงานหรือทักษะ" value={search} onChange={e => setSearch(e.target.value)} /></label>{!mode.preview && <div className={design.filters} role="group" aria-label="กรองผลงาน">{([['all', 'ทั้งหมด', projects.length], ['selected', 'เลือกในตัวอย่าง', selectedCount], ['new', 'ยังไม่จัดทำ', projects.filter(p => !p.draft).length]] as const).map(([key, label, count]) => <button type="button" key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{label} <span>{count}</span></button>)}</div>}</div>
     {page?.nextCursor && <p className={design.muted}>ค้นหาและกรองเฉพาะรายการที่โหลดแล้ว โหลดเพิ่มเติมเพื่อดูโครงงานอื่น</p>}
     {error && <div className={design.feedback}><p role="alert" className={design.error}>{error}</p><SessionExpiredLink message={error} /><button className={design.secondary} type="button" disabled={busy} onClick={() => load()}>โหลดรายการล่าสุด</button></div>}

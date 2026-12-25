@@ -90,6 +90,9 @@ export function createPortfolioRouter({ webOrigin, requireSession, authorization
     if (!validRevision(revision) || typeof shareWork !== 'boolean' || typeof shareFile !== 'boolean' ||
         (shareFile && !shareWork) || Object.keys(extra).length) return invalidSharing(request, response)
     const result = await repository.setSharing(request.auth.userId, request.params.projectId, revision, shareWork, shareFile)
+    if (result === 'consent_required') {
+      return sendError(request, response, 403, 'CONSENT_REQUIRED', 'ต้องให้ความยินยอมเรื่องการแชร์ Portfolio ก่อนเปิดแชร์')
+    }
     return result === 'invalid' ? invalidSharing(request, response) : saveResult(request, response, result)
   })
 

@@ -1,5 +1,6 @@
 import { projectReportProgress } from './report-progress.js'
 import { attachReportReceipts } from './report-receipts.js'
+import { readSigningMaterial } from '../signature/signing-material.js'
 
 export function createAdvisorReportRepository(database) {
   if (typeof database?.query !== 'function') {
@@ -84,5 +85,24 @@ export function createAdvisorReportRepository(database) {
     return rows[0].outcome
   }
 
-  return { listPending, getPdf, returnForChanges, approveWithPdf, listExceptions, grantException, cancelException, setExceptionExpiry }
+  // ข้อมูลสำหรับลงลายเซ็น: ต้นฉบับ รูปลายเซ็นของผู้เรียกเอง ชื่อ และเวลาจากฐานข้อมูล
+  async function getSigningMaterial({ userId, projectId, roundNumber, versionNumber }) {
+    const { rows: [row] } = await database.query(
+      `SELECT material.*, p32.count_advised_students($1::uuid, $2::uuid) AS member_count
+       FROM p32.get_report_signing_material($1::uuid, $2::uuid, $3::smallint, $4::integer) AS material`,
+      [userId, projectId, roundNumber, versionNumber],
+    )
+    return readSigningMaterial(row)
+  }
+
+  async function approveWithSignature({ userId, projectId, roundNumber, versionNumber, pdf, reference, signedAt, signatureVersion }) {
+    const { rows } = await database.query(
+      `SELECT p32.approve_report_with_signature($1::uuid, $2::uuid, $3::smallint, $4::integer,
+         $5::bytea, $6::uuid, $7::timestamptz, $8::timestamptz) AS outcome`,
+      [userId, projectId, roundNumber, versionNumber, pdf, reference, signedAt, signatureVersion],
+    )
+    return rows[0].outcome
+  }
+
+  return { getSigningMaterial, approveWithSignature, listPending, getPdf, returnForChanges, approveWithPdf, listExceptions, grantException, cancelException, setExceptionExpiry }
 }

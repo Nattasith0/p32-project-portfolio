@@ -46,6 +46,14 @@ export async function applyMigration(database, file, direction = 'up') {
   try { await execute(database, (await loadMigration(file))[direction]) } finally { await database.exec('RESET ROLE') }
 }
 
+export async function grantConsents(database, userId) {
+  await database.query(
+    `INSERT INTO p32.consent_events (user_id, purpose, granted, version, request_id)
+     SELECT $1, purpose, TRUE, '0.1', $1 FROM unnest(ARRAY['avatar', 'portfolio_share']) AS purpose`,
+    [userId],
+  )
+}
+
 export async function addUser(database, userId, { username = userId, displayName = username, roles = [] } = {}) {
   await database.query(
     `INSERT INTO p32.users (user_id, username, email, display_name, password_hash, is_active, email_verified_at)

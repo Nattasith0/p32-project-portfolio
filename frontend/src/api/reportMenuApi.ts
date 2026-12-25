@@ -1,5 +1,5 @@
 const ROLE_CODES = ['student', 'advisor', 'course_manager', 'examiner', 'portfolio_viewer', 'system_admin'] as const
-const MENU_ITEMS = ['student-report', 'advisor-review', 'course-manager-review', 'advisor-overview', 'manager-overview', 'course-announcements', 'student-continuation', 'advisor-continuation', 'manager-continuation', 'student-exam-request', 'advisor-exam-requests', 'manager-exam-requests', 'assigned-exams', 'advisor-exam-corrections', 'advisor-thesis-review', 'manager-thesis-binding', 'document-history', 'special-cases', 'student-portfolio', 'portfolio-viewer', 'account-profile', 'mock-import-preview'] as const
+const MENU_ITEMS = ['student-report', 'advisor-review', 'course-manager-review', 'advisor-overview', 'manager-overview', 'course-announcements', 'student-continuation', 'advisor-continuation', 'manager-continuation', 'student-exam-request', 'advisor-exam-requests', 'manager-exam-requests', 'assigned-exams', 'advisor-exam-corrections', 'advisor-thesis-review', 'manager-thesis-binding', 'document-history', 'special-cases', 'student-portfolio', 'portfolio-viewer', 'account-profile', 'manager-imports', 'manager-exports', 'admin-reference-imports', 'mock-import-preview'] as const
 
 export type ReportMenuItem = typeof MENU_ITEMS[number]
 

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตัวจำลอง LINE ของ P32</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #e9eef5; color: #14233b; }
+  main { display: flex; flex-direction: column; max-width: 480px; height: 100dvh; margin: 0 auto; background: #fff; }
+  header, form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #d5dce6; }
+  form { flex-wrap: nowrap; border: 0; border-top: 1px solid #d5dce6; }
+  h1 { flex: 1 1 100%; margin: 0; font-size: 18px; }
+  header p { flex: 1 1 100%; margin: 0; color: #51607a; font-size: 14px; }
+  select, input, button { min-height: 44px; padding: 8px 12px; border: 1px solid #7d8aa0; border-radius: 8px; font: inherit; background: #fff; color: inherit; }
+  input { flex: 1; min-width: 0; }
+  form button { background: #1454c4; border-color: #1454c4; color: #fff; }
+  ol { flex: 1; margin: 0; padding: 16px; overflow-y: auto; list-style: none; background: #f4f7fb; }
+  li { width: fit-content; max-width: 85%; margin: 0 0 10px; padding: 8px 12px; border-radius: 12px; background: #fff; border: 1px solid #d5dce6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  li.me { margin-left: auto; background: #dcebff; }
+  #status { min-height: 1.5em; margin: 0; padding: 0 16px 8px; color: #a32020; }
+</style>
+<main>
+  <header>
+    <h1>ตัวจำลอง LINE ของ P32</h1>
+    <p>ใช้ทดลองในเครื่องเท่านั้น ข้อความไม่ได้ส่งไปที่ LINE จริง</p>
+    <label for="who">คุยในชื่อ</label> <select id="who"></select>
+    <button id="block" type="button">บล็อกบัญชี P32</button>
+  </header>
+  <ol id="chat" aria-live="polite" aria-label="ข้อความในแชต"></ol>
+  <form id="form"><input id="text" aria-label="ข้อความ" placeholder="พิมพ์รหัสเชื่อมต่อ" autocomplete="off" required><button>ส่ง</button></form>
+  <p id="status" role="status"></p>
+</main>
+<script type="module">
+  const [who, chat, form, text, block, status] = ['who', 'chat', 'form', 'text', 'block', 'status'].map((id) => document.getElementById(id))
+  let blocked = false
+  let shown = ''
+  const first = 'U' + '1'.repeat(32)
+
+  async function refresh() {
+    const user = who.value || first
+    const data = await fetch('/chat?user=' + user).then((response) => response.json())
+    if (!who.options.length) for (const person of data.people) who.add(new Option(person.name, person.id))
+    if (who.value !== user) return
+    blocked = data.blocked
+    block.textContent = blocked ? 'เลิกบล็อกบัญชี P32' : 'บล็อกบัญชี P32'
+    const next = user + data.messages.length
+    if (next === shown) return
+    shown = next
+    chat.replaceChildren(...data.messages.map((message) => {
+      const item = document.createElement('li')
+      item.className = message.from
+      for (const [index, part] of message.text.split(/(https?:\/\/\S+)/).entries()) {
+        if (index % 2 === 0) { item.append(part); continue }
+        const link = Object.assign(document.createElement('a'), { href: part, textContent: part, target: '_blank', rel: 'noreferrer' })
+        item.append(link)
+      }
+      return item
+    }))
+    chat.scrollTop = chat.scrollHeight
+  }
+  async function post(path, body) {
+    const result = await fetch(path, { method: 'POST', body: JSON.stringify({ user: who.value, ...body }) }).then((response) => response.json()).catch(() => ({}))
+    status.textContent = result.webhook === 200 ? '' : 'ระบบ P32 ไม่ตอบรับ ตรวจว่า Backend เปิดอยู่'
+    await refresh()
+  }
+  form.addEventListener('submit', (event) => { event.preventDefault(); const value = text.value; text.value = ''; void post('/chat/say', { text: value }) })
+  block.addEventListener('click', () => void post('/chat/blocked', { blocked: !blocked }))
+  who.addEventListener('change', () => void refresh())
+  setInterval(() => refresh().catch(() => { status.textContent = 'ตัวจำลองหยุดทำงานแล้ว' }), 1500)
+  void refresh()
+</script>
+</html>

@@ -4,10 +4,10 @@ import { getWorkspaceLinks } from './workspaceNavigation'
 const roleItems: Record<WorkspaceRole, readonly ReportMenuItem[]> = {
   student: ['student-report', 'student-continuation', 'student-exam-request', 'document-history', 'course-announcements', 'student-portfolio', 'special-cases'],
   advisor: ['advisor-review', 'advisor-overview', 'advisor-continuation', 'advisor-exam-requests', 'advisor-thesis-review', 'advisor-exam-corrections', 'assigned-exams', 'document-history', 'course-announcements', 'special-cases'],
-  course_manager: ['course-manager-review', 'manager-overview', 'manager-continuation', 'manager-exam-requests', 'manager-thesis-binding', 'document-history', 'course-announcements', 'special-cases'],
+  course_manager: ['course-manager-review', 'manager-overview', 'manager-continuation', 'manager-exam-requests', 'manager-thesis-binding', 'document-history', 'course-announcements', 'special-cases', 'manager-imports', 'manager-exports'],
   examiner: ['assigned-exams', 'document-history', 'course-announcements', 'special-cases'],
   portfolio_viewer: ['portfolio-viewer'],
-  system_admin: ['mock-import-preview'],
+  system_admin: ['admin-reference-imports', 'mock-import-preview'],
 }
 
 export function examWorkspaceRole(pathname: string): WorkspaceRole | null {
@@ -75,6 +75,7 @@ const shortTitles: Record<string, string> = {
   '/student/continuation': 'คำขอทำต่อ', '/advisor/continuation': 'ประเมินทำต่อ', '/course-manager/continuation': 'คำขอทำต่อ',
   '/student/exam-requests': 'คำขอสอบ', '/advisor/exam-requests': 'คำขอสอบ', '/course-manager/exam-requests': 'คำขอสอบ',
   '/advisor/theses': 'เล่ม', '/course-manager/theses': 'เล่ม', '/advisor/exam-corrections': 'แก้หลังสอบ',
+  '/course-manager/imports': 'นำเข้าโครงงาน', '/course-manager/exports': 'ส่งผลให้ P1P2',
   '/examiner/exam-schedules': 'กำหนดสอบ', '/special-cases': 'กรณีพิเศษ',
   '/courses': 'ข่าวและเอกสาร', '/courses/manage': 'จัดการรายวิชา',
 }

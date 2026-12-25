@@ -37,6 +37,7 @@ export function parseLoginInput(input) {
     if (
         usernameLength === 0 ||
         usernameLength > MAX_USERNAME_LENGTH ||
+        username.includes('\0') ||
         passwordLength === 0 ||
         passwordLength > MAX_PASSWORD_LENGTH
     ) {

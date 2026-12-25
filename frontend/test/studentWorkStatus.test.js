@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { workStatuses } from '../src/components/layout/studentWorkStatus.ts'
+import { currentTask, workStatuses } from '../src/components/layout/studentWorkStatus.ts'
 
 const version = (status, versionNumber = 1) => ({ status, versionNumber })
 const report = (dueOn, ...versions) => ({ value: { dueOn, versions } })
@@ -76,4 +76,43 @@ test('a part that failed to load is reported as unknown, never as not submitted'
   assert.equal(partial.correction.text, 'โหลดสถานะไม่สำเร็จ')
   assert.equal(partial.thesis.text, 'โหลดสถานะไม่สำเร็จ')
   assert.equal(partial.receipt.text, 'โหลดสถานะไม่สำเร็จ')
+})
+
+const task = (index, patch = {}) => currentTask(index, { ...empty, ...patch }, 'p-1')
+
+test('the home task names the action for the current report and quotes only recorded feedback', () => {
+  const returned = { ...version('changes_requested', 2), advisorFeedback: 'เพิ่มผลทดสอบ' }
+  const receiving = { windows: [], next: { decision: 'window', closesAt: '2027-02-22T16:59:00Z' } }
+  assert.deepEqual(task(0, { reports: [{ value: { dueOn: '2027-02-20', versions: [returned], receiving } }] }), {
+    title: 'แก้รายงานรอบ 1 แล้วส่งใหม่', action: 'เริ่มแก้ไข', quote: 'เพิ่มผลทดสอบ',
+    due: { kind: 'closes', at: '2027-02-22T16:59:00Z' }, href: '/student/reports?round=1&project=p-1' })
+  const first = task(3, { reports: [report(null), report(null), report('2027-05-01')] })
+  assert.deepEqual([first.title, first.quote, first.due], ['ส่งรายงานรอบ 3', null, { kind: 'due', at: '2027-05-01' }])
+  assert.equal(task(1, { reports: [report(null), report('2027-03-01', version('awaiting_advisor'))] }).title, 'รอที่ปรึกษาตรวจรายงานรอบ 2')
+  assert.equal(task(1, { reports: [report(null), report('2027-03-01', version('awaiting_advisor'))] }).due, null, 'nothing left to hand in')
+  const closed = { windows: [], next: { decision: 'window_closed', closesAt: '2027-02-22T16:59:00Z' } }
+  assert.deepEqual(task(0, { reports: [{ value: { dueOn: null, versions: [], receiving: closed } }] }).due, null)
+})
+
+test('the home task follows continuation, exam, correction, thesis and receipt states', () => {
+  assert.equal(task(2).title, 'ยื่นคำขอทำโครงงานต่อ')
+  assert.equal(task(2, { continuation: { value: { requests: [{ status: 'submitted' }] } } }).title, 'รอผลคำขอทำโครงงานต่อ')
+  assert.equal(task(2, { continuation: { value: { requests: [{ status: 'changes_requested' }] } } }).title, 'แก้คำขอทำโครงงานต่อแล้วยื่นใหม่')
+  assert.equal(task(2, { continuation: { value: { requests: [{ status: 'withdrawal_recommended' }] } } }).title, 'ดูผลคำขอทำโครงงานต่อ')
+  assert.equal(task(4).title, 'ยื่นคำขอสอบ')
+  assert.equal(task(4, { exam: exam() }).title, 'คำขอสอบรอที่ปรึกษารับรอง')
+  assert.equal(task(4, { exam: exam({ status: 'changes_requested' }) }).title, 'แก้คำขอสอบแล้วยื่นใหม่')
+  assert.equal(task(4, { exam: exam({ status: 'ineligible', eligibility: { outcome: 'ineligible' } }) }).title, 'ดูผลพิจารณาสิทธิ์สอบ')
+  assert.equal(task(5, { exam: exam({ status: 'eligible', schedule: null }) }).title, 'รอกำหนดสอบ')
+  assert.equal(task(5, { exam: exam({ status: 'eligible', schedule: { revision: 1 } }) }).title, 'เตรียมสอบโครงงาน')
+  assert.equal(task(5, { exam: passed('failed') }).title, 'ดูผลสอบโครงงาน')
+  const revise = { exam: passed('passed_with_revisions') }
+  assert.deepEqual(task(6, { ...revise, corrections: { value: { versions: [], window: { dueOn: '2027-06-01', status: 'open' } } } }).due, { kind: 'due', at: '2027-06-01' })
+  assert.equal(task(6, { ...revise, corrections: { value: { versions: [{ status: 'pending' }], window: null } } }).title, 'รอที่ปรึกษาตรวจฉบับแก้หลังสอบ')
+  assert.equal(task(7, { thesis: { value: { versions: [] } } }).title, 'ส่งเล่มให้ที่ปรึกษาตรวจ')
+  assert.equal(task(7, { thesis: { value: { versions: [{ status: 'changes_required', bindingDecision: null }] } } }).title, 'แก้เล่มแล้วส่งใหม่')
+  assert.equal(task(7, { thesis: { value: { versions: [{ status: 'endorsed', bindingDecision: null }] } } }).title, 'รอตรวจเล่ม')
+  assert.equal(task(8, { receipts: { value: { approved: [1], submissions: [{ status: 'returned' }] } } }).title, 'แก้หลักฐานส่งเล่มแล้วส่งใหม่')
+  assert.equal(task(8, { receipts: { value: { approved: [1], submissions: [] } } }).title, 'ส่งหลักฐานเข้าเล่มสมบูรณ์')
+  assert.equal(task(8, { receipts: { value: { approved: [1], submissions: [{ status: 'pending' }] } } }).title, 'รอตรวจรับเล่ม')
 })

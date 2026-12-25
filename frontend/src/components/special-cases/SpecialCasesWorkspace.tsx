@@ -129,7 +129,8 @@ function ProjectCases({ project }: { project: SpecialCaseProject }) {
       }
     } catch (failure) {
       if (!controller.signal.aborted) {
-        if (failure instanceof SpecialCaseError && [401, 403, 404].includes(failure.status)) setPage(null)
+        // session หมดให้คงฟอร์มไว้ ข้อความที่พิมพ์จะได้ไม่หาย
+        if (failure instanceof SpecialCaseError && [403, 404].includes(failure.status)) setPage(null)
         setError(specialCaseErrorMessage(failure))
       }
     } finally {
@@ -183,8 +184,9 @@ function ProjectCases({ project }: { project: SpecialCaseProject }) {
             <summary>มอบหมายผู้บันทึก</summary>
             <p>{page.recorder ? 'บัญชีที่ได้รับมอบหมาย ' + page.recorder : 'ยังไม่มีผู้ได้รับมอบหมาย'}</p>
             <form className={styles.form} onSubmit={delegate}>
-              <label htmlFor={prefix + '-user'}>ชื่อบัญชีที่ปรึกษาหรือกรรมการสอบ</label>
-              <input id={prefix + '-user'} className={fields.control} name="username" maxLength={100} required disabled={busy} />
+              <label htmlFor={prefix + '-user'}>ชื่อบัญชีที่ปรึกษาหรือกรรมการสอบของโครงงานนี้</label>
+              <input id={prefix + '-user'} className={fields.control} name="username" maxLength={100} required disabled={busy} aria-describedby={prefix + '-user-hint'} />
+              <p id={prefix + '-user-hint'}>เมื่อถูกถอนจากโครงงาน การมอบหมายจะสิ้นสุดทันที หากกลับมาต้องมอบหมายใหม่</p>
               <div className={styles.actions}>
                 <button type="submit" className={styles.primaryButton} disabled={busy}>บันทึกการมอบหมาย</button>
                 {page.recorder && <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => void run(

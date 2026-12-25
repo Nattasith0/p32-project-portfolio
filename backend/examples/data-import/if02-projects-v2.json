@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "interface_id": "IF02",
+  "source_system": "P31",
+  "target_system": "P32",
+  "batch_id": "DEMO-IF02-102",
+  "exported_at": "2026-12-25T09:00:00+07:00",
+  "period": {
+    "academic_year_id": "AY2569",
+    "term_id": "2"
+  },
+  "records": [
+    {
+      "source_record_id": "DEMO-R101",
+      "source_record_version": 2,
+      "data": {
+        "approved_project_id": "DEMO-PRJ-101",
+        "approval_status": "approved",
+        "proposal_version": 3,
+        "title": "ระบบยืมคืนอุปกรณ์สมมติ รุ่นปรับปรุง",
+        "approval_date": "2026-12-01",
+        "approved_document_ref": "DEMO-DOC-101",
+        "member_refs": [
+          "DEMO-S01",
+          "DEMO-S04"
+        ],
+        "advisor_ref": "DEMO-T02"
+      }
+    },
+    {
+      "source_record_id": "DEMO-R102",
+      "source_record_version": 1,
+      "data": {
+        "approved_project_id": "DEMO-PRJ-102",
+        "approval_status": "approved",
+        "proposal_version": 1,
+        "title": "ระบบจองห้องสมมติ",
+        "approval_date": "2026-12-01",
+        "approved_document_ref": "DEMO-DOC-102",
+        "member_refs": [
+          "DEMO-S03"
+        ],
+        "advisor_ref": "DEMO-T01"
+      }
+    }
+  ],
+  "attachments": []
+}

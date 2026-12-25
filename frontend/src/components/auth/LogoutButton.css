@@ -13,7 +13,7 @@
   min-height: 44px;
   padding: 10px 16px;
   border: 1px solid var(--color-navy);
-  border-radius: 8px;
+  border-radius: var(--radius-button);
   color: var(--color-navy);
   background: var(--color-surface);
   cursor: pointer;

@@ -2,6 +2,7 @@ import { verifyPassword } from '../../security/password.js'
 
 export function createAuthService({
     findUserByUsername,
+    findUserById,
     dummyPasswordHash,
 }) {
     if (
@@ -41,5 +42,12 @@ export function createAuthService({
         }
     }
 
-    return { authenticateCredentials }
+    // ยืนยันตัวตนซ้ำของผู้ที่เข้าสู่ระบบอยู่แล้ว ไม่สร้างหรือเปลี่ยน session
+    async function confirmPassword({ userId, password }) {
+        const user = await findUserById(userId)
+        const passwordMatches = await verifyPassword(user ? user.password_hash : dummyPasswordHash, password)
+        return passwordMatches && user?.is_active === true && user.email_verified_at != null
+    }
+
+    return { authenticateCredentials, confirmPassword }
 }

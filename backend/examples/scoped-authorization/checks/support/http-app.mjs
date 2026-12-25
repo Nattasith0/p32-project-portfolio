@@ -39,7 +39,7 @@ export async function startHttpApp(database, repositories) {
     requireSession: createRequireSession({ sessionCookie, sessionAuthService: createSessionAuthService({ jwtService, sessionRepository }) }),
     authorizationService: createAuthorizationService({ authorizationRepository: createAuthorizationRepository(database) }),
     authService: createAuthService({
-      findUserByUsername: createAuthRepository(database).findUserByUsername,
+      ...createAuthRepository(database),
       dummyPasswordHash: await hashPassword(randomBytes(24).toString('hex')),
     }),
     loginCsrfProtection: createLoginCsrfProtection({ secretHex: config.csrfSecretHex }),

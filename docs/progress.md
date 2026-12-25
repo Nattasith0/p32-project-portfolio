@@ -1,7 +1,156 @@
 # P32 — ผลล่าสุดและจุดพัก
 
-อัปเดตวันที่ **9 ธันวาคม 2569** งานปัจจุบันให้ติดตามที่ [เช็กลิสต์หลัก](remaining-work-checklist.md) และ [ลำดับพัฒนา](development-roadmap.md) หน้านี้สรุปหลักฐานล่าสุด ส่วนบันทึกเดิมเก็บใน [ประวัติก่อนจัดเอกสาร](history/progress-before-20261202.md)
+อัปเดตวันที่ **25 ธันวาคม 2569** งานปัจจุบันให้ติดตามที่ [เช็กลิสต์หลัก](remaining-work-checklist.md) และ [ลำดับพัฒนา](development-roadmap.md) หน้านี้สรุปหลักฐานล่าสุด ส่วนบันทึกเดิมเก็บใน [ประวัติก่อนจัดเอกสาร](history/progress-before-20261202.md)
 
+
+<a id="bug-hunt-20261225"></a>
+## 25 ธันวาคม 2569 — ตรวจรหัสลับ ข้อมูลส่วนบุคคล และหาบั๊กทั้งระบบ (SEC-08)
+
+ต่อจาก `9c02e87` ไม่มี migration ไม่ติดตั้งแพ็กเกจเพิ่ม ไม่แตะ `p32_dev`
+
+**รหัสลับ:** ไม่พบในไฟล์ทุกเวอร์ชันของ Git (2,014 ชิ้น) ไม่ได้เปิดไฟล์ `.env` จริง ไม่ได้ตรวจข้อความใน issue/PR
+**ข้อมูลส่วนบุคคล:** พบในเอกสาร PDF บางไฟล์ที่เผยแพร่แล้ว รอเจ้าของตัดสินกับรายวิชา ยังไม่แก้ไฟล์หรือประวัติ
+
+| บั๊กที่แก้ | สาเหตุ | ตรวจหลังแก้ |
+| --- | --- | --- |
+| หน้า `/admin/logs` ไม่อยู่ใน Git | `frontend/.gitignore` เขียน `logs` จึงข้ามโฟลเดอร์หน้าเว็บ | จำลอง clone ก่อนแก้ขาดหน้า หลังแก้ครบ และมีเทสต์ให้ CI จับ |
+| URL ที่เข้ารหัส % ผิดได้ 500 และเพิ่มแถวในบันทึกข้อผิดพลาด | ตัวจัดการข้อผิดพลาดไม่รู้จัก `URIError` | ได้ 400 `INVALID_REQUEST` ไม่บันทึก |
+| อักขระ NUL ในชื่อบัญชีตอนเข้าสู่ระบบและชื่อที่แสดงได้ 500 | ไม่ได้ตรวจก่อนส่งฐานข้อมูล | ได้ 400 |
+| ข้อความเกือบ 2,000 ตัวที่มีหลายบรรทัดถูกปฏิเสธในฟอร์มแนบ PDF | ฟอร์มส่งบรรทัดใหม่เป็นสองตัวอักษร | นับเป็นหนึ่งตัวเท่าที่พิมพ์ |
+| `openapi.yaml` พอร์ตเว็บ และจำนวน migration ค้างในเช็กลิสต์ | เอกสารเก่า | แก้เป็น 5173 และ 12 |
+
+ผลหลังแก้: backend 586/586, สิทธิ์และกระบวนการ 292 (ผ่าน 279 ข้าม 13), frontend 245/245 พร้อม lint และ typecheck, IF03 ผ่าน
+
+ผลก่อนแก้ที่ใช้หาบั๊ก: ส่งข้อมูลผิดรูปแบบ 10,415 คำขอ, กดซ้ำพร้อมกัน 18 จุดบันทึกครั้งเดียวทุกจุด, เปิด 30 หน้าด้วย 10 บัญชีที่ 1366 และ 390px, เซสชันหมดกลางฟอร์ม 3 ฟอร์มข้อความยังอยู่ (แต่หายเมื่อไปเข้าสู่ระบบใหม่), ลงลายเซ็น ENG.P.03 จนจบ และซ้อมกู้คืน 80 ตาราง
+
+**ยังไม่ตรวจ:** โปรแกรมอ่านจอ, ชุด Postman และ LAN หลังเปลี่ยนพอร์ต, อ่านกฎ SQL ทุกฟังก์ชัน, ทดสอบโหลดและโจมตี
+
+<a id="partner-work-20261225"></a>
+## 25 ธันวาคม 2569 — รับแพ็ก IF01/IF02 จากระบบต้นทางด้วย X-API-Key (CFR-01.01–01.04)
+
+ต่อจาก `63a45ae` ไม่ติดตั้งแพ็กเกจเพิ่ม ไม่แตะ `p32_dev` ดู [กติกาและข้อจำกัด](api/partner-imports.md)
+
+| ตรวจ | ผล |
+| --- | --- |
+| Backend | 583/583 เมื่อรันเดี่ยวสองรอบ |
+| สิทธิ์และกระบวนการ (PGlite) | 292 ผ่าน 279 ข้าม 13 ล้ม 0 รวมชุดนี้ 14 ข้อผ่าน API จริง: กุญแจขาด/ผิด/หมดอายุ/เพิกถอน ข้ามระบบ ส่งซ้ำ เนื้อหาต่าง เทียบไฟล์กับ API ไม่รับแพ็ก ขอบเขตผู้เปิด และกุญแจไม่ลงบันทึก |
+| ซ้อมกู้คืนกับ PostgreSQL จริง | 109/109 เทียบ 80 ตาราง รวมส่งซ้ำพร้อมกัน ไม่รับพร้อมกับยืนยัน และเพิกถอนกุญแจระหว่างส่ง |
+| Frontend | 244/244 พร้อม lint (มีคำเตือน), typecheck, build |
+| Edge กับฐานสาธิตชั่วคราว | 23/23: ส่งแพ็กผ่านที่อยู่หน้าเว็บ เปิดตรวจด้วยแป้นพิมพ์ สลับเป็นไฟล์ ยืนยัน ไม่รับพร้อมเหตุผล และ IF01 ของผู้ดูแลระบบ ไม่ล้นจอที่ 390px หลังรอบนี้เปลี่ยนชื่อการ์ดและซ่อนคำแนะนำหนึ่งบรรทัด ไม่ได้เปิดเบราว์เซอร์ซ้ำ |
+| แพ็กใหญ่ | 5,000 รายการ 8.3 MB ส่งผ่านหน้าเว็บใช้ 2.3 วินาที |
+
+เมื่อรันทุกชุดพร้อมกัน เทสต์เดิม `if03-mock-delivery` และ `p1p2-client` (คำตอบหาย) ล้มเพราะจับเวลาสั้นขณะเครื่องทำงานหนัก รันเดี่ยวผ่าน ไม่ได้แก้ และ `report-signing-http` ล้มหนึ่งครั้งในรอบที่รันพร้อมซ้อมกู้คืน (`fetch failed`) รันซ้ำผ่านทั้งเดี่ยวและรวม
+
+**ยังไม่ตรวจ:** P1P2/P3.1 จริง, HTTPS จริง, คำสั่ง `partner:key` กับ `p32_dev` (ฐานนั้นยังไม่มีตาราง) และโปรแกรมอ่านจอ
+
+<a id="if03-work-20261225"></a>
+## 25 ธันวาคม 2569 — ส่ง IF03 ให้ P1P2 (FR-16, CFR-01.05) และเปลี่ยนพอร์ต API เป็น 3003
+
+ต่อจาก `f94c421` ไม่ติดตั้งแพ็กเกจเพิ่ม ไม่แตะ `p32_dev` ดู [กติกาและข้อจำกัด](api/data-exports.md)
+
+| ตรวจ | ผล |
+| --- | --- |
+| Backend | 583/583 เมื่อรันเดี่ยวสองรอบ |
+| สิทธิ์และกระบวนการ (PGlite) | 277 ผ่าน 265 ข้าม 12 ล้ม 0 รวมชุด IF03 16 ข้อที่วิ่งผ่าน API จริงทั้งสองฝั่ง |
+| ซ้อมกู้คืนกับ PostgreSQL จริง | 108/108 เทียบ 78 ตาราง รวมกดเตรียมและกดส่งพร้อมกันจากสอง connection และถอนผู้ดูแลระหว่างส่ง |
+| Frontend | 244/244 พร้อม lint, typecheck, build |
+| Edge กับฐานสาธิตชั่วคราว | 19/19: เตรียม ส่งตอน P1P2 ขัดข้องแล้วส่งซ้ำ ไฟล์ที่ดาวน์โหลดตรงกับที่ P1P2 ได้รับ รับผล ใบรับผลผิดแพ็กถูกปฏิเสธ และที่ปรึกษาเปิดหน้าไม่ได้ |
+
+เทสต์เดิม `if03-mock-delivery` ล้มหนึ่งครั้งเพราะรอเกิน 1 วินาทีเมื่อรันทุกชุดพร้อมกัน อาการเดียวกับที่บันทึกไว้ 22 ธันวาคม รันเดี่ยวผ่าน ไม่ได้แก้
+
+**ยังไม่ตรวจ:** P1P2 จริง, HTTPS จริง, `scripts/lan-dev.cjs` หลังเปลี่ยนพอร์ต, ชุด Postman ที่พอร์ตใหม่ และโปรแกรมอ่านจอ
+
+<a id="line-work-20261225"></a>
+## 25 ธันวาคม 2569 — แจ้งเตือนทาง LINE กับตัวจำลอง (CFR-09.02)
+
+ต่อจาก `68faa98` ใช้คิวเดียวกับอีเมล ผูกบัญชีด้วยรหัสใช้ครั้งเดียว ไม่ติดตั้งแพ็กเกจเพิ่ม ดู [กติกาและข้อจำกัด](api/line-notifications.md)
+
+| ตรวจ | ผล |
+| --- | --- |
+| Backend | 570/570 |
+| สิทธิ์และกระบวนการ (PGlite) | 260 ผ่าน 249 ข้าม 11 ล้ม 0 รวมชุด LINE 13 ข้อที่วิ่งผ่าน API จริงและตัวจำลอง |
+| ซ้อมกู้คืนกับ PostgreSQL จริง | 107/107 เทียบ 75 ตาราง |
+| Frontend | 238/238 พร้อม lint, typecheck, build |
+| Edge กับฐานสาธิตชั่วคราว | เชื่อมต่อ รับข้อความ บล็อกแล้วหลุด ที่ 1366px และการ์ดไม่ล้นจอที่ 390px |
+
+เจ้าของลองเองในฐานสาธิตแล้ว: เชื่อมต่อด้วยรหัสและได้รับข้อความรายงานรอการตรวจ
+
+**ยังไม่ตรวจ:** LINE จริง, webhook ผ่าน HTTPS จริง, โควตาข้อความ และโปรแกรมอ่านจอ
+
+<a id="email-work-20261225"></a>
+
+## อีเมลแจ้งเตือนครบทุกเหตุการณ์ — 25 ธันวาคม 2569
+
+CFR-09.10–09.21 พัฒนาต่อจาก `841de19` ข้อมูลสมมติ ไม่แตะ `p32_dev` ([กติกา](api/email-notifications.md))
+
+| ชุด | ผล |
+| --- | --- |
+| Backend | 557/557 |
+| สิทธิ์และ HTTP (PGlite) | 247 กรณี ผ่าน 236 ข้าม 11 (ต้องใช้ PostgreSQL จริง) |
+| ซ้อมกู้คืนกับ PostgreSQL แยก | 107/107 เทียบ 73 ตาราง |
+| IF03 จำลอง | ผ่าน |
+| Frontend | 236/236 พร้อม lint (มีคำเตือนเดิม) typecheck และ build |
+| Edge กับฐานสาธิตชั่วคราว | การ์ดที่ `/profile` ของ 4 บทบาท (1366 และ 390px) ลิงก์ปลายทาง 12 หน้า และผลคำขอทำต่อเข้าคิวถึงนักศึกษาของกลุ่มนั้นคนเดียว |
+
+**ปรับข้อความวันเดียวกัน (ต่อจาก `c9240ff`):** อีเมลบอกประเภทงานแบบทางการสั้น การ์ดที่ `/profile` บอกชัดเมื่อเป็นช่วงทดลอง และประกาศฉบับร่าง 0.4 รันใหม่: Backend 560/560, scoped 247 (ผ่าน 236 ข้าม 11), ซ้อมกู้คืน 107/107, Frontend 236/236 พร้อม lint/typecheck/build และการ์ดใน Edge ที่ 1366/390px เจ้าของได้รับข้อความชุดใหม่ผ่าน Gmail จริงแล้วหนึ่งเรื่อง (รายงานรอการตรวจ ถึงที่ปรึกษา)
+
+พบและแก้ระหว่างทำ: ผู้ดูแลบันทึกผลคำขอทำต่อพร้อมกับที่ที่ปรึกษาบันทึกการประเมินคำขอเดียวกัน ทำให้สองงานรอกันเองและอีเมลหาย ทำซ้ำได้บน PostgreSQL จริงก่อนแก้ และมีเทสต์คุมแล้ว
+
+**ส่งผ่าน Gmail จริง:** เจ้าของทดลองในฐานสาธิตวันเดียวกัน ได้รับอีเมลแจ้งส่งรายงานของที่ปรึกษาในกล่องทดลอง (หลักฐานคือภาพหน้าจอของเจ้าของ) เหตุการณ์อื่นยังไม่ได้ลองส่งจริง
+
+<a id="refresh-20261225"></a>
+
+## ทวนสถานะทั้งระบบ — 25 ธันวาคม 2569
+
+รันใหม่ที่ `841de19` บน Windows, Node.js 22.23.4 ข้อมูลสมมติ ไม่แตะ `p32_dev`
+
+| ชุด | ผล |
+| --- | --- |
+| Backend | 557/557 |
+| สิทธิ์และ HTTP (PGlite) | 237 กรณี ผ่าน 227 ข้าม 10 (ต้องใช้ PostgreSQL จริง) |
+| IF03 จำลอง | ผ่าน |
+| Frontend | 236/236 พร้อม lint (มีคำเตือนเดิม) typecheck และ build |
+| ชุด API ใน Postman กับฐานสาธิตที่สร้างใหม่ | 61/61 ด้วยตัวรันขนาดเล็กใน Node |
+| ซ้อมกู้คืนกับ PostgreSQL แยก (ก่อน commit วันเดียวกัน) | 106/106 เทียบ 73 ตาราง |
+
+**ยังไม่ตรวจ:** ไฟล์จริงของคู่ทีม Gmail จริง Postman Desktop สถานะปัจจุบันของ `p32_dev` และ issue บน GitHub (สิทธิ์ `gh` ในเครื่องหมดอายุ)
+
+## งานระบบ 22–25 ธันวาคม 2569
+
+ทุกข้อ commit ในเครื่อง ยังไม่ push และยังไม่ลง `p32_dev`
+
+| งาน | Commit | กติกาและหลักฐาน |
+| --- | --- | --- |
+| ประกาศความเป็นส่วนตัวและความยินยอม (CFR-06) | `2932c80` | [privacy](api/privacy.md) |
+| ลายเซ็นที่ปรึกษา 3 ส่วน (CFR-07) | `cea56be`, `ea34d6d`, `faf1c50` | [signature](api/signature.md) |
+| อีเมลแจ้งเตือนของรายงาน (CFR-09.03–09.09) | `7f21920` | [email-notifications](api/email-notifications.md) |
+| จำกัดการเข้าสู่ระบบแยกตามผู้ใช้ (CFR-04.11) | `2b99dd4` | [auth](auth.md) |
+| ปรับหน้าเว็บทั้งระบบ (UX-02) | `86c304e` | [ux-02](design/ux-02/README.md) |
+| ทดสอบทั้งระบบรอบที่ 1 (QA-01) | `a35fa70` | [qa-01](vv/qa-01/README.md) |
+| ป้ายสถานะเล่มใน `/documents` | `69d5ee3` | [qa-01](vv/qa-01/README.md) |
+| สิ้นสุดการมอบหมายกรณีพิเศษ (FR-14.06) | `185af5b` | [special-cases](api/special-cases.md) |
+| รับข้อมูล IF01/IF02 (FR-01) | `841de19` | [data-imports](api/data-imports.md) |
+
+<a id="docs-update-20261221"></a>
+
+## งานเอกสารและฐานสาธิต — 14–21 ธันวาคม 2569
+
+- **14 ธ.ค.:** ส่ง SRS ฉบับ 1.1 (CP1) tag `srs-v1.1` ปิด issue #1–#28 ตามผลตรวจของทีม T10
+- **19 ธ.ค.:** ส่ง SDD ฉบับ 0.1 (D08-A) พร้อมแผนภาพ C2/C3 เปิด issue #30 (หน้า `/admin/logs` ไม่มีใน SRS) และ #31
+- **20 ธ.ค.:** ชุดทดสอบ API ใน Postman ที่ [tests/api/postman/](../tests/api/postman/README.md) 37 คำขอ 61 assertion ผ่าน 61/61 ด้วยตัวรันสคริปต์ขนาดเล็กใน Node บนฐานสาธิต ยังไม่ได้รันใน Postman Desktop หรือ newman
+- **21 ธ.ค.:** เพิ่มบัญชีผู้ชม Portfolio ในฐานสาธิต (`viewer_demo` ผ่านการยืนยัน, `viewer_pending_demo` ไม่ผ่าน) และผลงานตัวอย่าง 3 ชิ้นที่เปิดแชร์ `demo:reset` ผ่านพร้อมการตรวจใหม่ 2 ข้อ และตรวจหน้า `/portfolio/shared` จริงแล้ว ([วิธีใช้](../backend/examples/demo-scenarios/README.md)) commit `3738e18` ในเครื่อง
+- **21 ธ.ค.:** ตรวจ issue #31: `continuation_projects` เป็นฟังก์ชันตรวจขอบเขตที่อ่านเฉพาะตารางกลาง ไม่ได้อ่านตารางของโมดูล continuation จึงแก้ SDD (3.3 และเชิงอรรถ ① รูปที่ 2) แทนการแก้โค้ด ไม่เปลี่ยน migration
+- PR 29 (D09, CI) merge แล้ว 21 ธ.ค. 19:58 หลังเพื่อน Approve CI บนกิ่งหลักผ่าน
+
+<a id="demo-scenarios-20261216"></a>
+
+## ฐานสาธิตแยกพร้อมสถานการณ์จำลอง — 16 ธันวาคม 2569
+
+เจ้าของสั่งทำ เพิ่ม `backend/examples/demo-scenarios/` ([วิธีใช้](../backend/examples/demo-scenarios/README.md)) และคำสั่ง `demo:reset`, `demo:start`, `demo:stop` ฐานของตัวเองที่พอร์ต 55432 นอก repo ไม่แตะ `p32_dev` บัญชีสมมติ 17 บัญชี 7 กลุ่ม เดินงานผ่าน API จริง ไม่แก้โค้ดระบบหรือ migration ไม่ใช่งานใน PLAN
+
+ผลในเครื่อง: `demo:reset` ลง migration 59 รายการ จุดตรวจสถานะตามบทบาทผ่าน 9/9, lint ผ่าน, Backend 552/552, `demo:start` เปิดหน้า Login พร้อมกล่องบัญชีทดลอง และเข้าเป็นที่ปรึกษาเห็นกระดิ่งของกลุ่ม ข ยังไม่ได้ไล่กดครบทุกบทบาทและทุกกลุ่มบนหน้าเว็บ
+
+**พบระหว่างดูหน้าเว็บ แก้แล้ววันเดียวกัน:** หน้าหลักที่ปรึกษาที่จอกว้าง 1024px ปุ่ม "เปิดคิวที่ปรึกษา" ถูกบีบเป็นแนวตั้ง (57×295px) ที่บันทึกไว้ตอนแรกว่าราว 800px นั้นผิด การ์ดสรุปรายงานเปลี่ยนเป็น 3 คอลัมน์ตามความกว้างจอ ทั้งที่การ์ดแคบกว่าเพราะหน้าแบ่งสองฝั่ง แก้ให้ดูความกว้างของการ์ด (`ReportDashboard.module.css`) หลังแก้ ปุ่มที่ปรึกษา 143×44px ที่ 320, 390, 800, 980, 1024, 1100, 1366, 1600px ไม่มีเลื่อนแนวนอน ปุ่มผู้ดูแลรายวิชา 176×44px ที่ 1024/1366px; Frontend 210/210, typecheck และ build ผ่าน
 
 <a id="plan36-20261216"></a>
 
@@ -11,7 +160,7 @@
 
 จำลองในสำเนาสะอาด (`core.autocrlf=true`, `npm ci` จาก lockfile, ไม่มีไฟล์บริบท AI) บน Windows Node 22.23.4: lint ผ่านและตกเมื่อใส่ไฟล์ผิดกฎ, Backend 552/552, ชุด PGlite 152 ผ่าน ข้าม 8, IF03 ผ่าน, Frontend 210/210, typecheck และ build ผ่าน
 
-**ยังไม่ได้รันบน GitHub Actions** รอ push และ pull request ตรวจแล้วว่า GitHub มี label `type:defect`, `severity:critical`, `severity:major`, `severity:minor`
+รันบน GitHub Actions ผ่านครบใน [PR 29](https://github.com/Nattasith0/p32-project-portfolio/pull/29) (lint, backend-test, frontend) เพื่อน (`thitipat0`) Approve และ merge เข้า `project-structure` แล้ว 21 ธันวาคม 2569 (`0ac93f8`) CI บนกิ่งหลักผ่าน ตรวจแล้วว่า GitHub มี label `type:defect`, `severity:critical`, `severity:major`, `severity:minor`
 
 <a id="plan07-20261216"></a>
 
@@ -709,7 +858,7 @@ Codex ตรวจ migration, SQL สิทธิ์และการล็อ�
 
 ปิด PLAN-12, LATE-02–03 และ PLAN12-REVIEW-01 ในขอบเขตพัฒนาและ lab ส่วน LATE-01 ติดตามวันเวลาจริงก่อนใช้ หมวด HIST รวมคงเกณฑ์ของตัวเอง การตรวจประวัติที่ PLAN-12 กระทบผ่านในชุดนี้แล้ว งานถัดไปคือ PLAN-13
 
-หลักฐานอยู่ที่ ผลตรวจรวม, Edge และ กรณีเดิมที่แก้แล้ว ระหว่างทดสอบ source/HEAD/staging เท่าเดิม คืนไฟล์ Next types ที่สร้างอัตโนมัติแล้วก่อนแก้เอกสารสถานะ
+หลักฐานอยู่ที่ [ผลตรวจรวม](D:/Class/Project/P32-Plan12-Fix-Codex-Review-20261203/verification.json), [Edge](D:/Class/Project/P32-Plan12-Fix-Codex-Review-20261203/browser-review.json) และ [กรณีเดิมที่แก้แล้ว](D:/Class/Project/P32-Plan12-Fix-Codex-Review-20261203/round3-regression.json) ระหว่างทดสอบ source/HEAD/staging เท่าเดิม คืนไฟล์ Next types ที่สร้างอัตโนมัติแล้วก่อนแก้เอกสารสถานะ
 
 ข้อจำกัดคงเดิม ได้แก่ migration ยังไม่ติดตั้งลง p32_dev วันเวลาจริงยังรอกำหนด ข้อมูลช่วงรับต้นทางที่ไม่มีหลักฐานยังเป็น unknown ส่วน UAT, LAN จริง, เบราว์เซอร์อื่น และการเปิดใช้งาน production ยังอยู่ในแผนตรวจรับ lint มี warning เดิม 3 รายการ (ตัวแปรในเทสต์ 2 และ Next page export 1)
 
@@ -748,7 +897,7 @@ Codex ตรวจ migration, SQL สิทธิ์และการล็อ�
 
 เจ้าของยืนยันใช้ข้อเสนอทั้ง 5 ข้อของ Codex รายละเอียดที่ [ขั้นตอนรายงาน](report-workflow.md#plan12-owner-decisions) ข้อที่ต้องเพิ่มในโค้ดคือวันหมดอายุและยกเลิกข้อยกเว้น กับการเรียงช่วงรับที่ไม่ซ้อนกัน
 
-Codex ตรวจ source และรัน HTTP/PGlite ผ่าน 71 ข้าม 1, Frontend 131/131 และ PostgreSQL คลัสเตอร์แยก 56/56 พร้อมกู้คืน 46 ตาราง 828 แถว 462 ค่า binary แต่กรณีเพิ่ม PLAN12-REVIEW-01 ยืนยันว่าเมื่อรอบก่อนยังเปิดค้างหลังรอบ 3 ปิด ระบบรับผ่านช่วงทั่วไปได้โดยไม่มีข้อยกเว้น ต้องแก้ก่อนปิด PLAN-12 ดู ผลตรวจและตัวจำลอง
+Codex ตรวจ source และรัน HTTP/PGlite ผ่าน 71 ข้าม 1, Frontend 131/131 และ PostgreSQL คลัสเตอร์แยก 56/56 พร้อมกู้คืน 46 ตาราง 828 แถว 462 ค่า binary แต่กรณีเพิ่ม PLAN12-REVIEW-01 ยืนยันว่าเมื่อรอบก่อนยังเปิดค้างหลังรอบ 3 ปิด ระบบรับผ่านช่วงทั่วไปได้โดยไม่มีข้อยกเว้น ต้องแก้ก่อนปิด PLAN-12 ดู [ผลตรวจและตัวจำลอง](D:/Class/Project/P32-Plan12-Codex-Review-20261203/README.md)
 
 เปิด LATE-02–03 ให้ตรวจซ้ำตามกติกาที่เพิ่ม ผลตรวจรอบเดิมคงบันทึกตามวันที่ด้านล่าง วันเวลาจริงติดตามเป็นงานตั้งค่าก่อนใช้งาน ผลพัฒนาปิดได้เมื่อกติกาที่ยืนยันและกรณี regression ผ่านใน lab (แก้และตรวจแล้วตาม[รอบแก้](#plan12-fix-verification))
 
@@ -815,11 +964,11 @@ Codex ตรวจ source และรัน HTTP/PGlite ผ่าน 71 ข้�
 | ชุดเดียวกันกับโค้ดที่แก้ | ผ่าน 18/18: 41 โครงงานสองวิชาเรียงครบไม่ซ้ำ ถอนหนึ่งวิชาขณะหน้าถัดไปยังตอบ 200 ตัวเลือกตรงกับ API ถอนทุกวิชา session สิ้นสุด network error แล้วลองใหม่ สลับโครงงาน/บทบาทระหว่างโหลด คำตอบเอกสารเก่าไม่กลับมา URL ไฟล์ของโครงงานที่หมดสิทธิ์ได้ 404 ดาวน์โหลดโครงงานที่ยังมีสิทธิ์ และ 375 px ไม่ล้น |
 | ชุดหน้ารวมเอกสารเดิมรันซ้ำกับโค้ดที่แก้ | ผ่าน 20/20 |
 
-ไม่ได้รัน HTTP/PGlite, Backend และ PostgreSQL ใหม่เพราะไม่ได้แก้ส่วนเหล่านั้น ผล 64/64, 542/542 และ 48/48 เป็นของรอบก่อน หลักฐาน: โฟลเดอร์ผลตรวจ
+ไม่ได้รัน HTTP/PGlite, Backend และ PostgreSQL ใหม่เพราะไม่ได้แก้ส่วนเหล่านั้น ผล 64/64, 542/542 และ 48/48 เป็นของรอบก่อน หลักฐาน: [โฟลเดอร์ผลตรวจ](D:/Class/Project/P32-HubReview01-20261203/README.md)
 
 **ข้อจำกัด:** กดโหลดโครงงานเพิ่มครั้งหนึ่งส่งคำขอตามจำนวนหน้าที่แสดงบวกหนึ่ง สิทธิ์ที่เปลี่ยนโดยไม่มีการโหลดใหม่ยังไม่สะท้อนบนจอ ไม่ได้รันสคริปต์ตรวจเพิ่มของ Codex โดยตรง (จำลองด้วยชุดของ Claude) Codex ตรวจซ้ำอิสระแล้วตามผลด้านล่าง
 
-**Codex ตรวจซ้ำ 3 ธันวาคม 2569** Frontend 125/125 และ Edge 3/3 กับข้อมูลเดิม 26 โครงงาน ทั้งจอ 1280 และ 375 px หลังถอนการดูแลหนึ่งวิชาเหลือ 14 โครงงานตรงกับ API การเลือกเดิมและการ์ด 20 ใบถูกล้าง API ของโครงงานที่ถูกถอนตอบ 404 ใช้สคริปต์ Codex เดิมปรับจุดรอให้เริ่มโหลดจากหน้าแรกตามวิธีแก้ ผล source/HEAD/staging/SRS เท่าเดิมก่อนอัปเดตเอกสาร ดู หลักฐานตรวจซ้ำ งานถัดไปคือ PLAN-12
+**Codex ตรวจซ้ำ 3 ธันวาคม 2569** Frontend 125/125 และ Edge 3/3 กับข้อมูลเดิม 26 โครงงาน ทั้งจอ 1280 และ 375 px หลังถอนการดูแลหนึ่งวิชาเหลือ 14 โครงงานตรงกับ API การเลือกเดิมและการ์ด 20 ใบถูกล้าง API ของโครงงานที่ถูกถอนตอบ 404 ใช้สคริปต์ Codex เดิมปรับจุดรอให้เริ่มโหลดจากหน้าแรกตามวิธีแก้ ผล source/HEAD/staging/SRS เท่าเดิมก่อนอัปเดตเอกสาร ดู [หลักฐานตรวจซ้ำ](D:/Class/Project/P32-HubReview01-Codex-Recheck-20261203/browser-review.json) งานถัดไปคือ PLAN-12
 
 <a id="document-hub-verification"></a>
 
@@ -845,7 +994,7 @@ Codex ตรวจ source และรัน HTTP/PGlite ผ่าน 71 ข้�
 
 เวลาต่อหน้าเพิ่มตามจำนวนเอกสารของโครงงาน เพราะคำนวณลำดับและลายนิ้วมือทั้งโครงงานทุกคำขอ ถ้าโครงงานมีเอกสารหลักพันควรทบทวน
 
-หลักฐาน: โฟลเดอร์ผลตรวจ
+หลักฐาน: [โฟลเดอร์ผลตรวจ](D:/Class/Project/P32-DocumentHub-20261203/README.md)
 
 **ยังไม่ได้ตรวจ/ข้อจำกัด:** ข้อมูลใหม่หรือสถานะที่เปลี่ยนก่อน cursor ทำให้กลับไปหน้าแรก หน้าโมดูลของบทบาทอื่นตรวจผ่านชุด API ไม่ได้ทำซ้ำในเบราว์เซอร์ กรณี “ยังไม่มีข้อมูล” ของชื่อ/เวลาตรวจด้วยชุด client เพราะฐานบังคับค่าอยู่แล้ว ยังไม่ได้ติดตั้ง migration ลงฐานพัฒนาของเจ้าของ ผลตรวจซ้ำของ Codex อยู่ด้านล่าง
 
@@ -857,7 +1006,7 @@ Edge รันชุดเดิมซ้ำผ่าน 20/20 (ดาวน์�
 
 จำลองด้วย 26 โครงงานในสองรายวิชา หลังถอนหนึ่งวิชา UI เหลือ 23 ตัวเลือกและการ์ดของโครงงานที่ถูกถอน 20 ใบ ทั้งที่ API หน้าแรกปัจจุบันเหลือ 14 โครงงาน ต้องแก้การรีเฟรชขอบเขตของตัวเลือกโครงงานและล้าง selected project/เอกสารที่หมดสิทธิ์ ก่อนปิดการตรวจหน้านี้ ไม่แก้ด้วยการขยายสิทธิ์หรือเปิดไฟล์เพิ่ม
 
-หลักฐาน: Codex review มี JSON และภาพทั้งสองขนาดจอ ผลทดสอบก่อนแก้ และรายการตรวจซ้ำ ยังไม่ได้แก้โค้ด feature; ระหว่างทดสอบ source, HEAD, staging และ SRS คงเดิม คืนเฉพาะ next-env.d.ts ที่ Next สร้างให้อัตโนมัติ ก่อนอัปเดตเอกสารสถานะ 4 ไฟล์ ไม่มี commit/push และไม่ติดตั้ง migration ลง p32_dev
+หลักฐาน: [Codex review](D:/Class/Project/P32-DocumentHub-Review-20261203/README.md) มี JSON และภาพทั้งสองขนาดจอ ผลทดสอบก่อนแก้ และรายการตรวจซ้ำ ยังไม่ได้แก้โค้ด feature; ระหว่างทดสอบ source, HEAD, staging และ SRS คงเดิม คืนเฉพาะ next-env.d.ts ที่ Next สร้างให้อัตโนมัติ ก่อนอัปเดตเอกสารสถานะ 4 ไฟล์ ไม่มี commit/push และไม่ติดตั้ง migration ลง p32_dev
 
 **ลำดับถัดไป:** แก้ HUB-REVIEW-01 และทดสอบกรณีนี้ซ้ำ → PLAN-12 ส่วน Dashboard แจ้งเตือน ส่งออก และ audit ที่เหลือของ PLAN-19 อยู่ในแผนภายหลัง ไม่เป็นเงื่อนไขให้ทำทั้งหมดก่อน PLAN-12 และยังไม่ปิด HIST-02/04/05 ทั้งหมวด
 
@@ -879,7 +1028,7 @@ Edge รันชุดเดิมซ้ำผ่าน 20/20 (ดาวน์�
 | Frontend | 117/117 แล้ว lint → typecheck → build exit 0 |
 | Edge desktop/375 px กับ Next.js dev และ Express/PGlite แยก | หลังแก้ผ่าน 23/23: สองหน้าและไฟล์ตรงฉบับ, network error ลองใหม่, สลับโครงงานระหว่างโหลด, ถอนสมาชิก/session/บางวิชา/ทุกวิชา/บทบาท, ค่าที่กรอกในฟอร์มคำขอที่ยังมีสิทธิ์คงอยู่ และไม่มีคำเตือน key ซ้ำ |
 
-ไม่ได้รัน HTTP/PGlite, Backend และ native PostgreSQL ซ้ำ เพราะไม่ได้แก้ Backend/API/SQL หรือชุดทดสอบฝั่งนั้น หลักฐาน: โฟลเดอร์ผลตรวจ
+ไม่ได้รัน HTTP/PGlite, Backend และ native PostgreSQL ซ้ำ เพราะไม่ได้แก้ Backend/API/SQL หรือชุดทดสอบฝั่งนั้น หลักฐาน: [โฟลเดอร์ผลตรวจ](D:/Class/Project/P32-AccessPaging-20261203/README.md)
 
 **ข้อจำกัด:** การกดดูเพิ่มเติมครั้งที่ n ส่งคำขอ n+1 ครั้ง จึงช้าลงเมื่อรายการยาวมาก รายการเปลี่ยนเฉพาะเมื่อโหลด ถ้าสิทธิ์เปลี่ยนแล้วไม่ได้กดโหลด ข้อมูลที่แสดงยังอยู่ และถ้าสิทธิ์เปลี่ยนระหว่างกำลังอ่านหลายหน้า หน้าที่อ่านไปก่อนอาจยังมีจนกว่าจะโหลดครั้งถัดไป หน้าอื่นที่แบ่งหน้า เช่น กำหนดสอบของกรรมการ ยังไม่ได้ตรวจกรณีนี้
 
@@ -901,7 +1050,7 @@ Edge รันชุดเดิมซ้ำผ่าน 20/20 (ดาวน์�
 | Frontend หลังแก้ | 113/113 แล้ว lint → typecheck → build exit 0 |
 | Edge desktop/375 px หลังแก้ | ผ่าน 10 รายการ (ก่อนแก้ผ่าน 7 ไม่ผ่าน 3) |
 
-หลักฐาน: โฟลเดอร์ผลตรวจ
+หลักฐาน: [โฟลเดอร์ผลตรวจ](D:/Class/Project/P32-Continuation-Paging-20261203/README.md)
 
 **ยังไม่ได้ตรวจ/ข้อจำกัด:** ถ้าผู้ดูแลถูกถอนเพียงบางรายวิชาและหน้าถัดไปยังมีรายการของวิชาอื่น รายการที่โหลดไว้ก่อนจะอยู่จนกว่าจะโหลดใหม่ การถอนบทบาทและปิดบัญชีตรวจผ่าน API ไม่ได้ทำซ้ำในเบราว์เซอร์ ไม่ได้รัน `npm --prefix backend test` เพราะไม่ได้แก้ `backend/src` หน้าคำขอสอบใช้รูปแบบ `more()` ใกล้เคียงกันแต่ยังไม่ได้ทดสอบกรณีเสียสิทธิ์ ฐานพัฒนาของเจ้าของไม่ถูกแตะ
 
@@ -923,7 +1072,7 @@ Edge รันชุดเดิมซ้ำผ่าน 20/20 (ดาวน์�
 | Frontend | 113/113 แล้ว lint → typecheck → build exit 0 |
 | Edge desktop/375 px กับ Next.js dev และ Express/PGlite แยก | ผ่าน 7 รายการ รวมสลับรอบ/โครงงาน ดาวน์โหลดต้นฉบับ/ฉบับรับรอง และถอนสมาชิกระหว่างเปิดหน้า |
 
-หลักฐาน: โฟลเดอร์ผลตรวจ
+หลักฐาน: [โฟลเดอร์ผลตรวจ](D:/Class/Project/P32-ReportActors-History-20261203/README.md)
 
 **ข้อจำกัด:** ฐานเก็บผู้ส่ง ผู้ตรวจ และเวลาเป็นค่าบังคับ กรณี “ยังไม่มีข้อมูล” จึงตรวจด้วยคำตอบ API ที่ไม่มีฟิลด์ (ชุด client และการดัดคำตอบในเบราว์เซอร์) ชื่อที่แสดงเป็นชื่อปัจจุบันของบัญชีที่ผูกกับฉบับ ระบบไม่ได้เก็บสำเนาชื่อ ณ วันตรวจ ไม่ได้รันชุด `npm --prefix backend test` ซ้ำเพราะไม่ได้แก้โค้ดใน `backend/src` และยังไม่ได้ติดตั้ง migration ลงฐานพัฒนาของเจ้าของ
 
@@ -951,7 +1100,7 @@ Edge รันชุดเดิมซ้ำผ่าน 20/20 (ดาวน์�
 | PostgreSQL จริงในคลัสเตอร์ชั่วคราว | 45/45 และสำรอง–กู้คืน 42 ตาราง 446 แถว 252 ค่า binary เทียบ SHA-256 |
 | Edge กับ Next.js dev และ Express/PGlite แยก | บันทึกผลผ่าน 15 รายการ ไม่มีคำเตือน duplicate key หรือ page error: เปิด/โหลดเพิ่ม/โหลดซ้ำ, บันทึกกรรมการ 3 และ 2 คน, สร้างกำหนดแรก, ข้อมูลเก่า, บันทึกผลสอบ, จอ 375 px, ประวัติและดาวน์โหลดตามสิทธิ์ |
 
-หลักฐาน: โฟลเดอร์ผลตรวจ
+หลักฐาน: [โฟลเดอร์ผลตรวจ](D:/Class/Project/P32-Committee-Review-20261203/README.md)
 
 **ยังไม่ได้ตรวจ:** ฐานพัฒนาของเจ้าของ (ยังไม่ได้ติดตั้ง migration), ข้อมูลนัดและบุคลากรจริง, กรรมการนอกหลักสูตร และชุดตรวจอิสระ 7 กลุ่มรันบน PGlite เท่านั้น FR09, PLAN-20 และ HIST ยังไม่ปิดทั้งข้อ
 
@@ -989,10 +1138,10 @@ Edge รันชุดเดิมซ้ำผ่าน 20/20 (ดาวน์�
 
 | ส่วนที่ตรวจ | ผลล่าสุด | หลักฐาน |
 | --- | --- | --- |
-| Frontend | 82/82, lint/typecheck/build exit 0 | ผลคำสั่ง |
-| PostgreSQL จริงในคลัสเตอร์ชั่วคราว | 39/39 และสำรอง–กู้คืน 42 ตาราง 179 แถว 66 ค่า binary เทียบ SHA-256 | ผลตรวจ |
-| เบราว์เซอร์ Edge กับ Next.js/Express/PGlite แยก | 11 การดาวน์โหลด ครอบคลุมไฟล์ 8 ฉบับ สามรอบ pagination และ 401/403/404 | ผลตรวจ |
-| Backend และ HTTP/PGlite | Codex ตรวจ Backend รอบก่อนวันเดียวกัน 542/542 และ 55/55, client API เดิม 6/6, IF03 exit 0 | ผลตรวจ Backend |
+| Frontend | 82/82, lint/typecheck/build exit 0 | [ผลคำสั่ง](D:/Class/Project/P32-History-Frontend-20261202/frontend-checks.json) |
+| PostgreSQL จริงในคลัสเตอร์ชั่วคราว | 39/39 และสำรอง–กู้คืน 42 ตาราง 179 แถว 66 ค่า binary เทียบ SHA-256 | [ผลตรวจ](D:/Class/Project/P32-History-Frontend-20261202/native-postgres.log) |
+| เบราว์เซอร์ Edge กับ Next.js/Express/PGlite แยก | 11 การดาวน์โหลด ครอบคลุมไฟล์ 8 ฉบับ สามรอบ pagination และ 401/403/404 | [ผลตรวจ](D:/Class/Project/P32-History-Frontend-20261202/browser/verification.json) |
+| Backend และ HTTP/PGlite | Codex ตรวจ Backend รอบก่อนวันเดียวกัน 542/542 และ 55/55, client API เดิม 6/6, IF03 exit 0 | [ผลตรวจ Backend](D:/Class/Project/P32-HIST03-Review-20261202/verification.json) |
 
 เบราว์เซอร์ใช้ API จริงกับฐาน PGlite แยก ตรวจดาวน์โหลดจริงโดยเทียบไบต์/ขนาด/ชื่อไฟล์ ข้ามกลุ่ม ถอนสมาชิก ถอนบทบาท คืนสิทธิ์ หมดอายุ session และโหลดประวัติ 22 รุ่น หน้าจอมือถือ 375 พิกเซลไม่ล้นจอ native PostgreSQL ทดสอบผ่านชุด workflow และการกู้คืนแยกอีกชุด
 
@@ -1013,11 +1162,11 @@ Claude Code พัฒนาและตรวจเบราว์เซอร�
 
 | ส่วนที่ตรวจ | ผล | หลักฐาน |
 | --- | --- | --- |
-| HTTP/PGlite ไฟล์ report-submission | 40/40 รวม test `HIST-01/04 ...` | log |
-| HTTP/PGlite ทุกไฟล์ checks | 56/56 | log |
-| Backend | 542/542 และ IF03 exit 0 | log |
-| Frontend | 87/87 แล้ว lint, typecheck และ build exit 0 ตามลำดับ | tests |
-| เบราว์เซอร์กับ Express/PGlite แยก | ดาวน์โหลด 8 ไฟล์ตรงฉบับ สลับโครงงาน ข้ามกลุ่ม 404 logout 401 มือถือ 375 px และหน้าผู้ดูแล | ผลตรวจ |
+| HTTP/PGlite ไฟล์ report-submission | 40/40 รวม test `HIST-01/04 ...` | [log](D:/Class/Project/P32-Continuation-History-20261202/http-pglite-report-submission.log) |
+| HTTP/PGlite ทุกไฟล์ checks | 56/56 | [log](D:/Class/Project/P32-Continuation-History-20261202/http-pglite-all-checks.log) |
+| Backend | 542/542 และ IF03 exit 0 | [log](D:/Class/Project/P32-Continuation-History-20261202/backend-tests.log) |
+| Frontend | 87/87 แล้ว lint, typecheck และ build exit 0 ตามลำดับ | [tests](D:/Class/Project/P32-Continuation-History-20261202/frontend-tests.log) |
+| เบราว์เซอร์กับ Express/PGlite แยก | ดาวน์โหลด 8 ไฟล์ตรงฉบับ สลับโครงงาน ข้ามกลุ่ม 404 logout 401 มือถือ 375 px และหน้าผู้ดูแล | [ผลตรวจ](D:/Class/Project/P32-Continuation-History-20261202/browser-verification.md) |
 
 **สิ่งที่ test ครอบคลุม**
 - ข้อมูลที่ส่งก่อนติดตั้ง migration ยังอ่านได้หลังติดตั้ง
@@ -1030,8 +1179,8 @@ Claude Code พัฒนาและตรวจเบราว์เซอร�
 
 | ส่วนที่ตรวจ | ผล | หลักฐาน |
 | --- | --- | --- |
-| Backend / HTTP-PGlite / Frontend | 542/542, 56/56, 87/87; IF03, lint, typecheck และ build exit 0 | ผลคำสั่ง |
-| PostgreSQL จริงในคลัสเตอร์แยกชั่วคราว | workflow 40/40 รวมกรณี HIST-01/04; สำรอง–กู้คืน 42 ตาราง 184 แถว 71 ค่า binary เทียบ key/ขนาด/SHA-256 ผ่าน | log |
+| Backend / HTTP-PGlite / Frontend | 542/542, 56/56, 87/87; IF03, lint, typecheck และ build exit 0 | [ผลคำสั่ง](D:/Class/Project/P32-Continuation-Review-20261202/verification.json) |
+| PostgreSQL จริงในคลัสเตอร์แยกชั่วคราว | workflow 40/40 รวมกรณี HIST-01/04; สำรอง–กู้คืน 42 ตาราง 184 แถว 71 ค่า binary เทียบ key/ขนาด/SHA-256 ผ่าน | [log](D:/Class/Project/P32-Continuation-Review-20261202/native-postgres.log) |
 
 ไม่พบข้อบกพร่องที่ขวางงานส่วนนี้จาก source และชุดตรวจที่รัน Codex ไม่ได้ตรวจเบราว์เซอร์คำขอทำต่อซ้ำ ผลเบราว์เซอร์ข้างต้นเป็นของ Claude Code ซึ่งตรวจ blob ก่อนบันทึกไฟล์ ส่วนสิทธิ์หลัง restore ที่ drill ตรวจเฉพาะเจาะจงเป็น signed report ของผู้ดูแล ไม่ใช่การตรวจเส้นทางคำขอทำต่อหลัง restore ซ้ำทั้งหมด
 
@@ -1054,18 +1203,18 @@ Claude Code พัฒนาและตรวจบน HEAD `55e6804` บวก�
 
 | ส่วนที่ตรวจ | ผล | หลักฐาน |
 | --- | --- | --- |
-| HTTP/PGlite ไฟล์ report-submission | 41/41 รวม test คำขอสอบ | log |
-| HTTP/PGlite ทุกไฟล์ checks | 57/57 | log |
-| Backend / IF03 | 542/542, exit 0 | log |
-| native PostgreSQL คลัสเตอร์ชั่วคราว | 41/41 และสำรอง–กู้คืน 42 ตาราง 218 แถว 150 ค่า binary | log |
-| Frontend | 92/92 แล้ว lint → typecheck → build exit 0 | tests |
-| Edge desktop/mobile (Playwright) | 9 กรณีผ่าน ดาวน์โหลดจริง 12 ไฟล์ เทียบ SHA-256 | ผลตรวจ |
+| HTTP/PGlite ไฟล์ report-submission | 41/41 รวม test คำขอสอบ | [log](D:/Class/Project/P32-ExamRequest-History-20261202/http-pglite-report-submission.log) |
+| HTTP/PGlite ทุกไฟล์ checks | 57/57 | [log](D:/Class/Project/P32-ExamRequest-History-20261202/http-pglite-all-checks.log) |
+| Backend / IF03 | 542/542, exit 0 | [log](D:/Class/Project/P32-ExamRequest-History-20261202/backend-tests.log) |
+| native PostgreSQL คลัสเตอร์ชั่วคราว | 41/41 และสำรอง–กู้คืน 42 ตาราง 218 แถว 150 ค่า binary | [log](D:/Class/Project/P32-ExamRequest-History-20261202/native-postgres.log) |
+| Frontend | 92/92 แล้ว lint → typecheck → build exit 0 | [tests](D:/Class/Project/P32-ExamRequest-History-20261202/frontend-tests.log) |
+| Edge desktop/mobile (Playwright) | 9 กรณีผ่าน ดาวน์โหลดจริง 12 ไฟล์ เทียบ SHA-256 | [ผลตรวจ](D:/Class/Project/P32-ExamRequest-History-20261202/browser/verification.json) |
 
 **ผลตรวจซ้ำโดย Codex วันที่ 2 ธันวาคม 2569**
 
-ตรวจ source แล้วไม่พบข้อบกพร่องที่ขวางงานส่วนประวัติคำขอสอบ รัน Backend 542/542, HTTP/PGlite 57/57, Frontend 92/92 และ IF03/lint/typecheck/build ผ่าน native PostgreSQL คลัสเตอร์แยกผ่าน workflow 41/41 และสำรอง–กู้คืน 42 ตาราง 218 แถว 150 ค่า binary ตรงกัน ดู ผลคำสั่ง และ native log
+ตรวจ source แล้วไม่พบข้อบกพร่องที่ขวางงานส่วนประวัติคำขอสอบ รัน Backend 542/542, HTTP/PGlite 57/57, Frontend 92/92 และ IF03/lint/typecheck/build ผ่าน native PostgreSQL คลัสเตอร์แยกผ่าน workflow 41/41 และสำรอง–กู้คืน 42 ตาราง 218 แถว 150 ค่า binary ตรงกัน ดู [ผลคำสั่ง](D:/Class/Project/P32-ExamRequest-Review-20261202/verification.json) และ [native log](D:/Class/Project/P32-ExamRequest-Review-20261202/native-postgres.log)
 
-Codex ตรวจภาพหน้าจอและเทียบไฟล์ที่บันทึกไว้จริง 12 ชื่อกับ fixture ด้วยขนาด/SHA-256 ผ่าน ผลตรวจไฟล์ ผลการโต้ตอบ Edge 9 กรณียังคงเป็นการรันของ Claude Code ไม่ได้รันเบราว์เซอร์ซ้ำโดย Codex ชุด native ใช้ migrations ของ scoped-authorization และ permission smoke หลัง restore ตรวจ signed report/audit ตาม drill เดิม ไม่ใช่การตรวจทุกเส้นทางหลัง restore
+Codex ตรวจภาพหน้าจอและเทียบไฟล์ที่บันทึกไว้จริง 12 ชื่อกับ fixture ด้วยขนาด/SHA-256 ผ่าน [ผลตรวจไฟล์](D:/Class/Project/P32-ExamRequest-Review-20261202/browser-artifact-verification.json) ผลการโต้ตอบ Edge 9 กรณียังคงเป็นการรันของ Claude Code ไม่ได้รันเบราว์เซอร์ซ้ำโดย Codex ชุด native ใช้ migrations ของ scoped-authorization และ permission smoke หลัง restore ตรวจ signed report/audit ตาม drill เดิม ไม่ใช่การตรวจทุกเส้นทางหลัง restore
 
 **สิ่งที่ test ครอบคลุม**
 - ข้อมูลที่ส่งก่อน migration ยังอ่านได้
@@ -1105,12 +1254,12 @@ Claude Code พัฒนาและตรวจบน HEAD `55e6804` บวก�
 
 | ส่วนที่ตรวจ | ผล | หลักฐาน |
 | --- | --- | --- |
-| HTTP/PGlite ไฟล์ report-submission | 42/42 รวม test การแก้หลังสอบ | log |
-| HTTP/PGlite ทุกไฟล์ checks | 58/58 | log |
-| Backend / IF03 | 542/542, exit 0 | log |
-| native PostgreSQL คลัสเตอร์ชั่วคราว | 42/42 และสำรอง–กู้คืน 42 ตาราง 287 แถว 177 ค่า binary | log |
-| Frontend | 97/97 แล้ว lint → typecheck → build exit 0 | tests |
-| Edge desktop/mobile (Playwright) | 9 กรณีผ่าน ดาวน์โหลดจริงเทียบชื่อ ขนาด และ SHA-256 | ผลตรวจ |
+| HTTP/PGlite ไฟล์ report-submission | 42/42 รวม test การแก้หลังสอบ | [log](D:/Class/Project/P32-ExamCorrection-History-20261202/http-pglite-report-submission.log) |
+| HTTP/PGlite ทุกไฟล์ checks | 58/58 | [log](D:/Class/Project/P32-ExamCorrection-History-20261202/http-pglite-all-checks.log) |
+| Backend / IF03 | 542/542, exit 0 | [log](D:/Class/Project/P32-ExamCorrection-History-20261202/backend-tests.log) |
+| native PostgreSQL คลัสเตอร์ชั่วคราว | 42/42 และสำรอง–กู้คืน 42 ตาราง 287 แถว 177 ค่า binary | [log](D:/Class/Project/P32-ExamCorrection-History-20261202/native-postgres.log) |
+| Frontend | 97/97 แล้ว lint → typecheck → build exit 0 | [tests](D:/Class/Project/P32-ExamCorrection-History-20261202/frontend-tests.log) |
+| Edge desktop/mobile (Playwright) | 9 กรณีผ่าน ดาวน์โหลดจริงเทียบชื่อ ขนาด และ SHA-256 | [ผลตรวจ](D:/Class/Project/P32-ExamCorrection-History-20261202/browser/verification.json) |
 
 **สิ่งที่ test ครอบคลุม**
 - ข้อมูลที่ส่งก่อน migration ยังอ่านได้
@@ -1131,9 +1280,9 @@ Claude Code พัฒนาและตรวจบน HEAD `55e6804` บวก�
 
 **ผลตรวจซ้ำโดย Codex วันที่ 2 ธันวาคม 2569**
 
-ตรวจ source แล้วไม่พบข้อบกพร่องที่ขวางงานประวัติการแก้หลังสอบ รัน Backend 542/542, HTTP/PGlite 58/58, Frontend 97/97 และ IF03/lint/typecheck/build ผ่าน native PostgreSQL คลัสเตอร์แยกผ่าน workflow 42/42 และสำรอง–กู้คืน 42 ตาราง 287 แถว 177 ค่า binary ตรงกัน ดู ผลคำสั่ง และ native log
+ตรวจ source แล้วไม่พบข้อบกพร่องที่ขวางงานประวัติการแก้หลังสอบ รัน Backend 542/542, HTTP/PGlite 58/58, Frontend 97/97 และ IF03/lint/typecheck/build ผ่าน native PostgreSQL คลัสเตอร์แยกผ่าน workflow 42/42 และสำรอง–กู้คืน 42 ตาราง 287 แถว 177 ค่า binary ตรงกัน ดู [ผลคำสั่ง](D:/Class/Project/P32-ExamCorrection-Review-20261202/verification.json) และ [native log](D:/Class/Project/P32-ExamCorrection-Review-20261202/native-postgres.log)
 
-ตรวจภาพมือถือและเทียบไฟล์ที่ Claude บันทึกไว้ 3 ชื่อกับ fixture ด้วยขนาด/SHA-256 ผ่าน ผลตรวจไฟล์ การโต้ตอบ Edge 9 กรณีเป็นการรันของ Claude Code ไม่ได้รันเบราว์เซอร์ซ้ำโดย Codex ส่วนหน้ากรรมการยังไม่มีผลตรวจผ่านเบราว์เซอร์ ชุด native ใช้ migrations ของ scoped-authorization และ permission smoke หลัง restore ตรวจ signed report/audit ตาม drill เดิม ไม่ใช่การตรวจทุก API หลัง restore
+ตรวจภาพมือถือและเทียบไฟล์ที่ Claude บันทึกไว้ 3 ชื่อกับ fixture ด้วยขนาด/SHA-256 ผ่าน [ผลตรวจไฟล์](D:/Class/Project/P32-ExamCorrection-Review-20261202/browser-artifact-verification.json) การโต้ตอบ Edge 9 กรณีเป็นการรันของ Claude Code ไม่ได้รันเบราว์เซอร์ซ้ำโดย Codex ส่วนหน้ากรรมการยังไม่มีผลตรวจผ่านเบราว์เซอร์ ชุด native ใช้ migrations ของ scoped-authorization และ permission smoke หลัง restore ตรวจ signed report/audit ตาม drill เดิม ไม่ใช่การตรวจทุก API หลัง restore
 
 **ยังไม่ได้ตรวจ**
 - ฐานพัฒนาของเจ้าของ (ไม่ได้ติดตั้ง migration)
@@ -1166,13 +1315,13 @@ Claude Code พัฒนาและตรวจบน HEAD `55e6804` บวก�
 
 | ส่วนที่ตรวจ | ผล | หลักฐาน |
 | --- | --- | --- |
-| HTTP/PGlite ไฟล์ report-submission | 43/43 รวม test เล่ม และ TC12/TC13 เดิม | log |
-| HTTP/PGlite ทุกไฟล์ checks | 59/59 | log |
-| Backend / IF03 | 542/542, exit 0 | log |
-| native PostgreSQL คลัสเตอร์ชั่วคราว | 43/43 และสำรอง–กู้คืน 42 ตาราง 356 แถว 206 ค่า binary | log |
-| Frontend | 103/103 แล้ว lint → typecheck → build exit 0 | tests |
-| Edge desktop/mobile สามบทบาท (Playwright) | 15 กรณีผ่าน ดาวน์โหลดจริงเทียบชื่อ ขนาด และ SHA-256 | ผลตรวจ |
-| Regression เบราว์เซอร์การแก้หลังสอบ | 9/9 บนโค้ดปัจจุบัน | ผลตรวจ |
+| HTTP/PGlite ไฟล์ report-submission | 43/43 รวม test เล่ม และ TC12/TC13 เดิม | [log](D:/Class/Project/P32-Thesis-History-20261202/http-pglite-report-submission.log) |
+| HTTP/PGlite ทุกไฟล์ checks | 59/59 | [log](D:/Class/Project/P32-Thesis-History-20261202/http-pglite-all-checks.log) |
+| Backend / IF03 | 542/542, exit 0 | [log](D:/Class/Project/P32-Thesis-History-20261202/backend-tests.log) |
+| native PostgreSQL คลัสเตอร์ชั่วคราว | 43/43 และสำรอง–กู้คืน 42 ตาราง 356 แถว 206 ค่า binary | [log](D:/Class/Project/P32-Thesis-History-20261202/native-postgres.log) |
+| Frontend | 103/103 แล้ว lint → typecheck → build exit 0 | [tests](D:/Class/Project/P32-Thesis-History-20261202/frontend-tests.log) |
+| Edge desktop/mobile สามบทบาท (Playwright) | 15 กรณีผ่าน ดาวน์โหลดจริงเทียบชื่อ ขนาด และ SHA-256 | [ผลตรวจ](D:/Class/Project/P32-Thesis-History-20261202/browser/verification.json) |
+| Regression เบราว์เซอร์การแก้หลังสอบ | 9/9 บนโค้ดปัจจุบัน | [ผลตรวจ](D:/Class/Project/P32-Thesis-History-20261202/regression-exam-correction/browser/verification.json) |
 
 **สิ่งที่ test ครอบคลุม**
 - ต้องผ่านการตรวจแก้หลังสอบก่อนส่งเล่ม และข้อมูลที่ส่งก่อน migration ยังอ่านได้
@@ -1190,9 +1339,9 @@ Claude Code พัฒนาและตรวจบน HEAD `55e6804` บวก�
 
 **ผลตรวจซ้ำโดย Codex วันที่ 2 ธันวาคม 2569**
 
-ตรวจ source แล้วไม่พบข้อบกพร่องที่ขวางงานประวัติเล่ม รัน Backend 542/542, HTTP/PGlite 59/59, Frontend 103/103 และ IF03/lint/typecheck/build ผ่าน native PostgreSQL คลัสเตอร์แยกผ่าน workflow 43/43 และสำรอง–กู้คืน 42 ตาราง 356 แถว 206 ค่า binary ตรงกัน ดู ผลคำสั่ง และ native log
+ตรวจ source แล้วไม่พบข้อบกพร่องที่ขวางงานประวัติเล่ม รัน Backend 542/542, HTTP/PGlite 59/59, Frontend 103/103 และ IF03/lint/typecheck/build ผ่าน native PostgreSQL คลัสเตอร์แยกผ่าน workflow 43/43 และสำรอง–กู้คืน 42 ตาราง 356 แถว 206 ค่า binary ตรงกัน ดู [ผลคำสั่ง](D:/Class/Project/P32-Thesis-Review-20261202/verification.json) และ [native log](D:/Class/Project/P32-Thesis-Review-20261202/native-postgres.log)
 
-เทียบไฟล์ที่ Claude บันทึกไว้ 6 ชื่อกับ fixture/ไฟล์อัปโหลดในสคริปต์ด้วยขนาด/SHA-256 ผ่าน ผลตรวจไฟล์ ผลโต้ตอบ Edge 15 กรณีและ regression แก้หลังสอบ 9 กรณีเป็นการรันของ Claude Code ไม่ได้รันเบราว์เซอร์ซ้ำโดย Codex ชุด native ใช้ migrations ของ scoped-authorization และ permission smoke หลัง restore ตรวจ signed report/audit ตาม drill เดิม ไม่ใช่การตรวจทุก API หลัง restore
+เทียบไฟล์ที่ Claude บันทึกไว้ 6 ชื่อกับ fixture/ไฟล์อัปโหลดในสคริปต์ด้วยขนาด/SHA-256 ผ่าน [ผลตรวจไฟล์](D:/Class/Project/P32-Thesis-Review-20261202/browser-artifact-verification.json) ผลโต้ตอบ Edge 15 กรณีและ regression แก้หลังสอบ 9 กรณีเป็นการรันของ Claude Code ไม่ได้รันเบราว์เซอร์ซ้ำโดย Codex ชุด native ใช้ migrations ของ scoped-authorization และ permission smoke หลัง restore ตรวจ signed report/audit ตาม drill เดิม ไม่ใช่การตรวจทุก API หลัง restore
 
 **ประเด็นเทียบ SRS (แยกจากงานนี้)**
 - FR-12.02: ฟอร์มตรวจฉบับที่รอแสดงรายการ 5 หมวด แต่ยังไม่แสดงรุ่นเช็กลิสต์ที่จะบันทึก ประวัติหลังตรวจแสดงรุ่นแล้ว ส่วนนี้ติดตาม PLAN-14
@@ -1225,13 +1374,13 @@ Claude Code พัฒนาและตรวจบน HEAD `55e6804` บวก�
 | Frontend | 109/109 แล้ว lint → typecheck → build exit 0 |
 | Edge desktop 1280 / mobile 375 กับ Next.js dev และ Express/PGlite แยก | บันทึกผลผ่าน 16 รายการ ดาวน์โหลดจริงเทียบชื่อ ขนาด และ SHA-256 รวมฉบับเก่า แบ่งหน้า 23 ฉบับ สลับโครงงาน ยกเลิกดาวน์โหลดค้าง ถอนสมาชิกและ logout ระหว่างเปิดหน้า |
 
-หลักฐานอยู่ที่ โฟลเดอร์ผลตรวจ
+หลักฐานอยู่ที่ [โฟลเดอร์ผลตรวจ](D:/Class/Project/P32-Appointment-History-20261202/README.md)
 
 **ผลตรวจซ้ำโดย Codex วันที่ 2 ธันวาคม 2569**
 
-Backend 542/542, HTTP/PGlite 60/60, Frontend 109/109 และ IF03/lint/typecheck/build ผ่าน native PostgreSQL คลัสเตอร์แยกผ่าน workflow 44/44 พร้อมสำรอง–กู้คืน 42 ตาราง 409 แถว 244 ค่า binary ตรงกัน ดู ผลคำสั่ง และ native log
+Backend 542/542, HTTP/PGlite 60/60, Frontend 109/109 และ IF03/lint/typecheck/build ผ่าน native PostgreSQL คลัสเตอร์แยกผ่าน workflow 44/44 พร้อมสำรอง–กู้คืน 42 ตาราง 409 แถว 244 ค่า binary ตรงกัน ดู [ผลคำสั่ง](D:/Class/Project/P32-Appointment-Review-20261202/verification.json) และ [native log](D:/Class/Project/P32-Appointment-Review-20261202/native-postgres.log)
 
-ตรวจ source แล้วการเปิดฉบับเก่าจำกัดเฉพาะนักศึกษาตามที่ยืนยัน เทียบไฟล์ที่บันทึกไว้ 6 ชื่อตรงขนาด/SHA-256 ผลตรวจไฟล์ การโต้ตอบ Edge 16 กรณีเป็นการรันของ Claude Code ไม่ได้รันซ้ำโดย Codex และมีคำเตือน key ซ้ำ 4 ครั้งที่ยังไม่แก้ ผลผ่านชุดคำสั่งไม่แทนการปิดข้อบกพร่องนี้หรือการผ่าน AC-09-01
+ตรวจ source แล้วการเปิดฉบับเก่าจำกัดเฉพาะนักศึกษาตามที่ยืนยัน เทียบไฟล์ที่บันทึกไว้ 6 ชื่อตรงขนาด/SHA-256 [ผลตรวจไฟล์](D:/Class/Project/P32-Appointment-Review-20261202/browser-artifact-verification.json) การโต้ตอบ Edge 16 กรณีเป็นการรันของ Claude Code ไม่ได้รันซ้ำโดย Codex และมีคำเตือน key ซ้ำ 4 ครั้งที่ยังไม่แก้ ผลผ่านชุดคำสั่งไม่แทนการปิดข้อบกพร่องนี้หรือการผ่าน AC-09-01
 
 **พบระหว่างตรวจ (ยังไม่ได้แก้ อยู่นอกขอบเขตรอบนี้)**
 - การ์ดคำขอสอบของผู้ดูแลรายวิชาใช้ React `key` ซ้ำกันระหว่าง `ExamResultPanel` และ `ExamScheduleForm` ใน `ExamRequestWorkspace.tsx` (มีตั้งแต่ HEAD `55e6804`) เบราว์เซอร์แจ้งเตือนใน console

@@ -262,6 +262,38 @@ const links: Record<ReportMenuItem | 'admin-roles' | 'admin-logs', WorkspaceLink
     title: 'บันทึกตรวจสอบระบบ',
     icon: 'documents',
   },
+  'manager-imports': {
+    description: 'รับโครงงานที่อนุมัติจาก P3.1 และจับคู่รหัสกับบัญชี',
+    href: '/course-manager/imports',
+    guide: [
+      'เลือกรายวิชาและไฟล์แพ็กจาก P3.1 แล้วกดตรวจแพ็ก',
+      'แก้รายการที่ยังไม่ผ่านกับผู้ส่ง เมื่อพร้อมทุกรายการจึงกดยืนยันนำเข้า',
+      'จับคู่รหัสนักศึกษาและที่ปรึกษากับบัญชี คนที่ยังไม่จับคู่จะยังไม่เห็นโครงงาน',
+    ],
+    title: 'นำเข้าโครงงาน',
+    icon: 'upload',
+  },
+  'manager-exports': {
+    description: 'ส่งความก้าวหน้าและรหัสหลักฐานที่รับรองแล้วให้ P1P2',
+    href: '/course-manager/exports',
+    guide: [
+      'เลือกรายวิชาแล้วกดดูข้อมูลที่จะส่ง โครงงานที่ไม่มีรหัสจาก P3.1 จะไม่ถูกส่ง',
+      'กดเตรียมแพ็ก แล้วส่งให้ P1P2 หรือดาวน์โหลดไฟล์ไปส่งเอง',
+      'กลับมากดตรวจผล เมื่อขึ้นว่า P1P2 รับแล้วจึงถือว่าส่งสำเร็จ',
+    ],
+    title: 'ส่งผลให้ P1P2',
+    icon: 'upload',
+  },
+  'admin-reference-imports': {
+    description: 'รับรายวิชาจาก P1P2 และแก้การจับคู่บัญชี',
+    href: '/admin/reference-imports',
+    guide: [
+      'เลือกไฟล์แพ็กจาก P1P2 แล้วกดตรวจแพ็ก รายวิชาใหม่ต้องระบุผู้ดูแลรายวิชา',
+      'แก้หรือยกเลิกการจับคู่รหัสกับบัญชีได้โดยระบุเหตุผล',
+    ],
+    title: 'นำเข้ารายวิชา',
+    icon: 'upload',
+  },
   'mock-import-preview': {
     description: 'ตรวจและยืนยันแพ็กข้อมูลจำลอง',
     href: '/admin/imports',
@@ -285,11 +317,12 @@ export const roleLabels: Record<WorkspaceRole, string> = {
 
 export function getWorkspaceLinks(access: WorkspaceAccess) {
   const menuLinks = access.items
-    .filter((item) => item !== 'mock-import-preview' && item !== 'account-profile')
+    .filter((item) => !['mock-import-preview', 'admin-reference-imports', 'account-profile'].includes(item))
     .map((item) => links[item])
 
   if (access.roles.includes('system_admin')) {
     menuLinks.push(links['admin-roles'], links['admin-logs'])
+    if (access.items.includes('admin-reference-imports')) menuLinks.push(links['admin-reference-imports'])
     if (access.items.includes('mock-import-preview')) menuLinks.push(links['mock-import-preview'])
   }
 

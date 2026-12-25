@@ -7,9 +7,9 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dev": "next dev --hostname localhost --port 5173",
+    "dev": "node server.mjs dev",
     "build": "next build",
-    "start": "next start --hostname localhost --port 5173",
+    "start": "node server.mjs start",
     "lint": "oxlint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "tsx --test test/*.test.js",

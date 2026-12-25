@@ -53,7 +53,7 @@ export function reviewReportPath(role: ReviewRole, { projectId, versionNumber, r
   return `${queuePath(role)}/${projectId.toLowerCase()}/report-rounds/${roundNumber}/versions/${versionNumber}`
 }
 
-async function readError(response: Response, signal?: AbortSignal) {
+export async function readReviewError(response: Response, signal?: AbortSignal) {
   const data: unknown = await response.json().catch(() => null)
   signal?.throwIfAborted()
   return new ReportReviewApiError(
@@ -62,7 +62,7 @@ async function readError(response: Response, signal?: AbortSignal) {
   )
 }
 
-const requestOptions = {
+export const requestOptions = {
   credentials: 'same-origin',
   cache: 'no-store',
   redirect: 'error',
@@ -83,7 +83,7 @@ export async function listReportReviewQueue<T>(
   const query = params.toString()
   const path = queuePath(role) + (query ? '?' + query : '')
   const response = await fetch(path, { ...requestOptions, signal })
-  if (response.status !== 200) throw await readError(response, signal)
+  if (response.status !== 200) throw await readReviewError(response, signal)
   const data: unknown = await response.json()
   if (!isRecord(data) || !Array.isArray(data.reports) || data.reports.length > 20 ||
       (data.nextCursor !== null && !isUuid(data.nextCursor))) {
@@ -127,5 +127,5 @@ export async function submitReportReviewDecision(
     headers: { ...requestOptions.headers, ...headers, 'X-CSRF-Token': token },
     body,
   })
-  if (response.status !== 204) throw await readError(response, signal)
+  if (response.status !== 204) throw await readReviewError(response, signal)
 }

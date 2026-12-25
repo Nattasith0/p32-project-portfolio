@@ -41,11 +41,11 @@ function portFree(port, address) {
   })
 }
 async function main() {
-  await portFree(3001, '127.0.0.1')
+  await portFree(3003, '127.0.0.1')
   await portFree(5173, host)
   const origin = 'http://' + host + ':5173'
   const env = { ...process.env, NODE_ENV: 'development', P32_WEB_ORIGIN: origin,
-    P32_ALLOW_LAN_HTTP: 'true', P32_API_ORIGIN: 'http://127.0.0.1:3001' }
+    P32_ALLOW_LAN_HTTP: 'true', P32_API_ORIGIN: 'http://127.0.0.1:3003' }
   // Only these three designated demo credentials may be published in LAN demo mode.
   // Keep administrator passwords, database credentials and signing keys out of the frontend.
   delete env.P32_DEMO_ACCOUNTS_JSON
@@ -66,7 +66,7 @@ async function main() {
   }
   for (const [cwd, args] of [
     [path.join(root, 'backend'), ['--env-file=.env', path.join(root, 'backend/src/server.js')]],
-    [path.join(root, 'frontend'), [path.join(root, 'frontend/node_modules/next/dist/bin/next'), 'dev', '--hostname', host, '--port', '5173']]
+    [path.join(root, 'frontend'), [path.join(root, 'frontend/server.mjs'), 'dev', '--hostname', host, '--port', '5173']]
   ]) {
     const child = spawn(process.execPath, args, { cwd, env, windowsHide: true, stdio: 'inherit' })
     children.push(child)
@@ -74,6 +74,6 @@ async function main() {
     child.on('exit', code => { if (!stopping) stop(code || 1) })
   }
   console.log('P32 LAN: ' + origin + ' (use this address on every test device)')
-  console.log('Backend remains on 127.0.0.1:3001. Ctrl+C stops this session.')
+  console.log('Backend remains on 127.0.0.1:3003. Ctrl+C stops this session.')
 }
 main().catch(error => { console.error(error.message); stop(1) })

@@ -10,9 +10,11 @@
 }
 
 .login-form__heading h2 {
-  margin: 0 0 8px;
-  font-size: clamp(1.5rem, 2.5vw, 1.85rem);
-  line-height: 1.4;
+  margin: 0 0 4px;
+  color: var(--focus-ink);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .login-form__heading p {
@@ -28,7 +30,7 @@
 }
 
 .login-form label {
-  font-size: .93rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -50,7 +52,7 @@
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: 48px;
+  min-height: 52px;
   padding: 8px 16px 8px 48px;
   border: 1px solid var(--color-control-border);
   border-radius: var(--radius-control);
@@ -90,13 +92,13 @@
 
 .login-form__submit {
   width: 100%;
-  min-height: 48px;
+  min-height: 56px;
   padding: 8px 16px;
   border: 1px solid var(--color-navy);
-  border-radius: 10px;
+  border-radius: var(--radius-button);
   color: var(--color-surface);
   background: var(--color-navy);
-  font-size: 1rem;
+  font-size: 19px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -113,10 +115,9 @@
 .login-form [role='alert'] {
   margin: 0;
   padding: 10px 12px;
-  border-left: 3px solid var(--color-error);
-  border-radius: 0 6px 6px 0;
+  border-radius: var(--radius-control);
   color: var(--color-error);
-  background: #fff4f3;
-  font-size: 14px;
+  background: var(--color-error-soft);
+  font-size: 1rem;
   overflow-wrap: anywhere;
 }

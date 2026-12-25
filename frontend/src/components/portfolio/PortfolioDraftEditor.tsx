@@ -3,6 +3,9 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { downloadPortfolioAttachment, getPortfolioDraft, PortfolioError, portfolioErrorMessage, savePortfolioDraft, savePortfolioSharing, updatePortfolioAttachment, type PortfolioDraft, type PortfolioEditorDraft, type PortfolioProject } from '../../api/portfolioApi'
 import { getReportPdfInputError } from '../../api/reportFile'
+import { PrivacyError, privacyErrorMessage, setConsent } from '../../api/privacyApi'
+import { ConsentCheckbox } from '../privacy/PrivacyDialog'
+import { usePrivacy } from '../privacy/usePrivacy'
 import { savePdfFile } from '../project-requests/pdfFiles'
 import SessionExpiredLink from '../auth/SessionExpiredLink'
 import { useWorkspaceDraft } from '../layout/workspaceDraftContext'
@@ -29,6 +32,10 @@ export default function PortfolioDraftEditor({ project, onSaved, onBack, onPrevi
   const [reload, setReload] = useState(0)
   const [chooseSkills, setChooseSkills] = useState(false)
   const [removeAttachment, setRemoveAttachment] = useState(false)
+  const [agreed, setAgreed] = useState(false)
+  const privacy = usePrivacy()
+  const needsShareConsent = privacy.mine !== null && !privacy.mine.consents.portfolio_share.granted
+  const hiddenByConsent = needsShareConsent && draft?.shareWork === true
   const pending = useRef<AbortController | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -71,9 +78,11 @@ export default function PortfolioDraftEditor({ project, onSaved, onBack, onPrevi
       setRemoveAttachment(false); setMessage(confirmation); onSaved(latest)
     } catch (failure) {
       if (!controller.signal.aborted) {
-        if (failure instanceof PortfolioError && [401, 403, 404].includes(failure.status)) setDraft(undefined)
+        if (failure instanceof PortfolioError && failure.code !== 'CONSENT_REQUIRED' && [401, 403, 404].includes(failure.status)) setDraft(undefined)
         if (saved || failure instanceof PortfolioError && failure.status === 409) setConflict(true)
-        setError(saved ? 'โหลดฉบับที่บันทึกไม่สำเร็จ คัดลอกข้อความที่แก้ไขก่อนโหลดฉบับล่าสุด' : portfolioErrorMessage(failure))
+        if (failure instanceof PrivacyError || failure instanceof PortfolioError && failure.code === 'CONSENT_REQUIRED') { setAgreed(false); privacy.reload() }
+        setError(saved ? 'โหลดฉบับที่บันทึกไม่สำเร็จ คัดลอกข้อความที่แก้ไขก่อนโหลดฉบับล่าสุด'
+          : failure instanceof PrivacyError ? privacyErrorMessage(failure) : portfolioErrorMessage(failure))
       }
     } finally { if (!controller.signal.aborted) { pending.current = null; setBusy(false) } }
   }
@@ -84,6 +93,17 @@ export default function PortfolioDraftEditor({ project, onSaved, onBack, onPrevi
     if (validation) { setError(validation); return }
     if (![fields.title, fields.summary, fields.contribution].every(s => s.trim())) { setError('กรอกชื่อ สรุปผลงาน และบทบาทของคุณให้ครบ'); return }
     await persist(signal => savePortfolioDraft(project.projectId, { revision: draft?.revision ?? 0, title: fields.title.trim(), summary: fields.summary.trim(), contribution: fields.contribution.trim(), collaborators: fields.collaborators.trim() || null, skills }, signal), 'บันทึกข้อมูลผลงานแล้ว การเปิดชมยังใช้การตั้งค่าเดิม', 'content')
+  }
+  function share(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!draft) return
+    const version = privacy.notice?.version
+    const consentNow = needsShareConsent && sharing.shareWork
+    if (consentNow && (!agreed || !version)) return
+    void persist(async signal => {
+      if (consentNow) privacy.setMine(await setConsent('portfolio_share', true, version!, signal))
+      if (sharingChanged) await savePortfolioSharing(project.projectId, draft.revision, sharing, signal)
+    }, 'บันทึกการตั้งค่าเปิดชมแล้ว', 'sharing')
   }
   function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -144,15 +164,17 @@ export default function PortfolioDraftEditor({ project, onSaved, onBack, onPrevi
           </>}
         </section>
         <section className={design.panel} id={id + '-sharing'}><div className={design.eyebrow}>ขั้นที่ 3 · ตั้งค่าการเปิดชม</div><h2>ใครเปิดผลงานและไฟล์ได้บ้าง</h2><p className={design.muted}>ผู้ชมคือนักศึกษาภายในที่เข้าสู่ระบบและยืนยันสถานะแล้ว</p>
-          {!draft ? <p className={design.info}>บันทึกข้อมูลผลงานก่อนตั้งค่าการเปิดชม</p> : <form onSubmit={e => { e.preventDefault(); void persist(signal => savePortfolioSharing(project.projectId, draft.revision, sharing, signal), 'บันทึกการตั้งค่าเปิดชมแล้ว', 'sharing') }}>
+          {!draft ? <p className={design.info}>บันทึกข้อมูลผลงานก่อนตั้งค่าการเปิดชม</p> : <form onSubmit={share}>
+            {hiddenByConsent && <p className={design.info}>ผลงานนี้ตั้งค่าเปิดไว้ แต่ยังถูกซ่อนจากผู้ชมจนกว่าคุณจะให้ความยินยอมด้านล่าง</p>}
             <fieldset className={design.sharingOptions} disabled={disabled}><legend className={design.srOnly}>การเปิดชมภายใน</legend>
               <label className={design.shareOption}><input type="checkbox" checked={sharing.shareWork} onChange={e => setSharing(s => ({ shareWork: e.target.checked, shareFile: e.target.checked && s.shareFile }))} /><span><strong>เปิดให้ผู้มีสิทธิ์ชมผลงานนี้</strong><small>แสดงข้อมูลผลงานและทักษะที่คุณบันทึก ไม่รวมเอกสารรายวิชา</small></span></label>
               <label className={design.shareOption}><input type="checkbox" checked={sharing.shareFile} disabled={!sharing.shareWork || !draft.hasAttachment} onChange={e => setSharing(s => ({ ...s, shareFile: e.target.checked }))} /><span><strong>อนุญาตให้ดาวน์โหลด PDF ของผลงานนี้</strong><small>{!draft.hasAttachment ? 'แนบ PDF ก่อนตั้งสิทธิ์ดาวน์โหลด' : !sharing.shareWork ? 'เปิดรายการผลงานก่อน จึงจะเปิดไฟล์ได้' : 'ตั้งค่าแยกจากการเปิดรายการผลงาน'}</small></span></label>
-              <div className={design.formActions}><small>ปิดสิทธิ์ภายหลังได้ แต่เรียกคืนสำเนาที่ดาวน์โหลดไปแล้วไม่ได้</small><button className={design.secondary} type="submit" disabled={!sharingChanged}>บันทึกการเปิดชม</button></div>
+              {needsShareConsent && sharing.shareWork && privacy.notice && <ConsentCheckbox text={privacy.notice.content.consents.portfolio_share} note="ปุ่มบันทึกจะกดได้เมื่อติ๊กยินยอมแล้ว" checked={agreed} onChange={setAgreed} />}
+              <div className={design.formActions}><small>ปิดสิทธิ์ภายหลังได้ แต่เรียกคืนสำเนาที่ดาวน์โหลดไปแล้วไม่ได้</small><button className={design.secondary} type="submit" disabled={needsShareConsent && sharing.shareWork ? !agreed : !sharingChanged}>บันทึกการเปิดชม</button></div>
             </fieldset>
           </form>}
         </section>
-      </div><aside className={`${design.panel} ${design.editorSide}`}><h2>สถานะที่บันทึกแล้ว</h2><dl className={design.statusList}><div><dt>ข้อมูลผลงาน</dt><dd>{draft ? 'บันทึกแล้ว' : 'ยังไม่บันทึก'}</dd></div><div><dt>ไฟล์ PDF</dt><dd>{draft?.hasAttachment ? 'แนบแล้ว' : 'ยังไม่แนบ'}</dd></div><div><dt>รายการผลงาน</dt><dd>{draft?.shareWork ? 'เปิดชมภายใน' : 'เฉพาะฉัน'}</dd></div><div><dt>ดาวน์โหลด PDF</dt><dd>{draft?.shareFile ? 'เปิด' : 'ปิด'}</dd></div></dl>{draft?.updatedAt && <p className={design.muted}>บันทึกล่าสุด <time dateTime={draft.updatedAt}>{updatedTime.format(new Date(draft.updatedAt))}</time></p>}<button type="button" className={design.secondary} disabled={!draft || busy} onClick={onPreview}>ดูตัวอย่างผลงาน</button><button type="button" className={design.secondary} disabled={busy} onClick={onBack}>กลับไปจัดการผลงาน</button><p className={design.muted}>การบันทึกข้อมูลไม่ได้เปิดเผยผลงานอัตโนมัติ</p></aside></div>
+      </div><aside className={`${design.panel} ${design.editorSide}`}><h2>สถานะที่บันทึกแล้ว</h2><dl className={design.statusList}><div><dt>ข้อมูลผลงาน</dt><dd>{draft ? 'บันทึกแล้ว' : 'ยังไม่บันทึก'}</dd></div><div><dt>ไฟล์ PDF</dt><dd>{draft?.hasAttachment ? 'แนบแล้ว' : 'ยังไม่แนบ'}</dd></div><div><dt>รายการผลงาน</dt><dd>{hiddenByConsent ? 'ซ่อนอยู่ รอความยินยอม' : draft?.shareWork ? 'เปิดชมภายใน' : 'เฉพาะฉัน'}</dd></div><div><dt>ดาวน์โหลด PDF</dt><dd>{draft?.shareFile ? 'เปิด' : 'ปิด'}</dd></div></dl>{draft?.updatedAt && <p className={design.muted}>บันทึกล่าสุด <time dateTime={draft.updatedAt}>{updatedTime.format(new Date(draft.updatedAt))}</time></p>}<button type="button" className={design.secondary} disabled={!draft || busy} onClick={onPreview}>ดูตัวอย่างผลงาน</button><button type="button" className={design.secondary} disabled={busy} onClick={onBack}>กลับไปจัดการผลงาน</button><p className={design.muted}>การบันทึกข้อมูลไม่ได้เปิดเผยผลงานอัตโนมัติ</p></aside></div>
     </>}
     {!busy && (conflict || draft === undefined) && <button type="button" className={design.secondary} onClick={refresh}>โหลดฉบับล่าสุด</button>}
     {chooseSkills && <PortfolioSkillPicker value={fields.skills} onApply={skills => setFields(s => ({ ...s, skills }))} onClose={() => setChooseSkills(false)} />}

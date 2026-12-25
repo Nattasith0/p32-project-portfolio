@@ -53,6 +53,6 @@
 }
 
 .items p { margin: 2px 0; }
-.items time { color: var(--color-muted); font-size: .875rem; }
+.items time { color: var(--color-muted); font-size: 1rem; }
 .actions { margin-top: 8px; }
-.actions a { display: inline-flex; min-height: 44px; align-items: center; font-weight: 700; }
+.actions a { display: inline-flex; min-height: 44px; align-items: center; font-weight: 600; }

@@ -24,7 +24,7 @@ type GuideProps = {
 type GuideStep = readonly [title: string, text: string]
 
 const defaultSteps: readonly GuideStep[] = [
-  ['เลือกพื้นที่ทำงาน', 'เลือกบทบาทด้านบน แล้วเปิดเมนูงานของพื้นที่นั้น มือถือใช้ปุ่มเมนู'],
+  ['เลือกพื้นที่ทำงาน', 'เปลี่ยนบทบาทได้จากเมนูบัญชีมุมขวาบน แล้วเปิดเมนูงานของพื้นที่นั้น มือถือใช้ปุ่มเมนู'],
   ['ทำตามขั้นตอน', 'อ่านรายละเอียดและเตรียมข้อมูลตามที่หน้างานระบุ'],
   ['ทวนผล', 'ตรวจสถานะหรือเปิดคู่มือเพื่อทบทวนวิธีทำ'],
 ]
@@ -134,7 +134,7 @@ export default function WorkspaceGuide({ userId, access, isHome, view, onViewCha
               </ul>
             )}
             {reportHelp && <p>{reportHelp.description}</p>}
-            <p>เลือกพื้นที่ทำงานด้านบนเพื่อดูเมนูของบทบาทนั้น บนมือถือใช้ปุ่มเมนู แล้วกลับมาเปิดคู่มือนี้ได้ทุกหน้า</p>
+            <p>เลือกพื้นที่ทำงานจากเมนูบัญชีมุมขวาบนเพื่อดูเมนูของบทบาทนั้น บนมือถือใช้ปุ่มเมนู แล้วกลับมาเปิดคู่มือนี้ได้ทุกหน้า</p>
             <div className={styles.heroIcons} aria-hidden="true">
               <span><AppIcon name="menu" /></span>
               <span><AppIcon name="reports" /></span>

@@ -1,15 +1,6 @@
-// ลำดับขั้นของนักศึกษาตามที่รายวิชายืนยัน ใช้ทั้งแถบเส้นทางและการ์ดงานถัดไป
-export const STAGES = [
-  { label: 'รายงาน 1', href: '/student/reports', task: 'รายงานความก้าวหน้ารอบ 1', round: 1 },
-  { label: 'รายงาน 2', href: '/student/reports', task: 'รายงานความก้าวหน้ารอบ 2', round: 2 },
-  { label: 'ขอทำต่อ', href: '/student/continuation', task: 'คำขอทำโครงงานต่อ', round: null },
-  { label: 'รายงาน 3', href: '/student/reports', task: 'รายงานความก้าวหน้ารอบ 3', round: 3 },
-  { label: 'ขอสอบ', href: '/student/exam-requests', task: 'คำขอสอบโครงงาน', round: null },
-  { label: 'สอบ', href: '/student/exam-requests', task: 'การสอบโครงงาน', round: null },
-  { label: 'แก้ไข', href: '/student/exam-requests', task: 'การแก้ไขหลังสอบ', round: null },
-  { label: 'เข้าเล่ม', href: '/student/exam-requests', task: 'การตรวจเล่ม', round: null },
-  { label: 'รับเล่ม', href: '/student/exam-requests', task: 'หลักฐานเข้าเล่ม', round: null },
-] as const
+// ลำดับขั้นของนักศึกษาตามที่รายวิชายืนยัน ใช้กับแถบขั้นตอนและงานปัจจุบันบนหน้าหลัก
+export const STAGES = ['รายงานรอบ 1', 'รายงานรอบ 2', 'ขอทำโครงงานต่อ', 'รายงานรอบ 3', 'ขอสอบ', 'สอบ', 'แก้ไขหลังสอบ',
+  'ตรวจและเข้าเล่ม', 'ส่งเล่มสมบูรณ์'] as const
 
 // true = เสร็จแล้ว, false = ยังไม่เสร็จ, null = โหลดข้อมูลไม่ได้
 export type StageDone = boolean | null

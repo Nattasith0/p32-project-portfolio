@@ -15,13 +15,16 @@ import ReportReceiptDetails from './ReportReceiptDetails'
 import AdvisorReportExceptions from './AdvisorReportExceptions'
 import styles from './ReportWorkspace.module.css'
 import FileDrop from '../ui/FileDrop'
+import SigningForm from '../signature/SigningForm'
+import { reportSigningPath } from '../../api/signingApi'
+import AppIcon from '../ui/AppIcon'
 import PdfPreview from '../ui/PdfPreview'
 
 const reportTime = new Intl.DateTimeFormat('th-TH', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok',
 })
 
-type ReviewAction = 'return' | 'approve'
+type ReviewAction = 'return' | 'approve' | 'sign'
 
 function responseStatus(error: unknown) {
   return error instanceof ReportReviewApiError || error instanceof AuthApiError ? error.status : null
@@ -105,34 +108,51 @@ function AdvisorReviewPanel({
 
   return (
     <section className={styles.reviewSplit} aria-labelledby="advisor-review-title">
-      <div className={styles.panel}>
-      <h2 id="advisor-review-title">{report.groupLabel} · รุ่น {report.versionNumber}</h2>
-      <p>รายงานรอบที่ {report.roundNumber} · ส่งเมื่อ {reportTime.format(new Date(report.submittedAt))}</p>
-      <ReportReceiptDetails receipt={report.receipt} sourceRound={report.roundNumber} />
-      <ReportProgressDetails progress={report.progress} />
-      <a href={advisorReportPdfUrl(report)} download>ดาวน์โหลด PDF ต้นฉบับ</a>
-      <PdfPreview url={advisorReportPdfUrl(report)} title={`PDF ต้นฉบับ ${report.groupLabel} รุ่น ${report.versionNumber}`} />
+      <div className={styles.reader}>
+        <div className={styles.readerBar}>
+          <h2 id="advisor-review-title"><AppIcon name="documents" />{report.groupLabel} · รุ่น {report.versionNumber}</h2>
+          <details>
+            <summary><AppIcon name="clock" />รายละเอียดฉบับ</summary>
+            <p>รายงานรอบที่ {report.roundNumber} · ส่งเมื่อ {reportTime.format(new Date(report.submittedAt))}</p>
+            <ReportReceiptDetails receipt={report.receipt} sourceRound={report.roundNumber} />
+            <ReportProgressDetails progress={report.progress} />
+          </details>
+          <a href={advisorReportPdfUrl(report)} download aria-label="ดาวน์โหลด PDF ต้นฉบับ"><AppIcon name="download" />ดาวน์โหลด</a>
+        </div>
+        <PdfPreview auto url={advisorReportPdfUrl(report)} title={`PDF ต้นฉบับ ${report.groupLabel} รุ่น ${report.versionNumber}`} />
       </div>
 
-      <form className={`${styles.panel} ${styles.form}`} onSubmit={saveReview}>
+      <div className={styles.panel}>
         <fieldset className={styles.reviewChoices} disabled={saving}>
           <legend>ผลการตรวจ</legend>
           <label>
-            <input type="radio" name="advisor-review-action" checked={action === 'return'} onChange={() => {
-              setAction('return')
+            <input type="radio" name="advisor-review-action" checked={action === 'sign'} onChange={() => {
+              setAction('sign')
               setError('')
             }} />
-            ส่งกลับแก้ไข
+            อนุมัติและลงลายเซ็น
           </label>
           <label>
             <input type="radio" name="advisor-review-action" checked={action === 'approve'} onChange={() => {
               setAction('approve')
               setError('')
             }} />
-            แนบ PDF ที่เซ็นแล้ว
+            อนุมัติด้วย PDF ที่เซ็นแล้ว
+          </label>
+          <label>
+            <input type="radio" name="advisor-review-action" checked={action === 'return'} onChange={() => {
+              setAction('return')
+              setError('')
+            }} />
+            ส่งกลับให้แก้ไข
           </label>
         </fieldset>
 
+        {action === 'sign' ? (
+          <SigningForm path={reportSigningPath(report)} submitLabel="อนุมัติและลงลายเซ็น"
+            onSigned={(reference) => onSaved(`อนุมัติและลงลายเซ็นในรายงานรุ่น ${report.versionNumber} แล้ว รหัสอ้างอิง ${reference}`)} />
+        ) : (
+        <form className={styles.form} onSubmit={saveReview}>
         {action === 'return' ? (
           <>
             <label htmlFor="advisor-feedback">ข้อเสนอแนะสำหรับนักศึกษา</label>
@@ -162,7 +182,9 @@ function AdvisorReviewPanel({
         <button type="submit" className={styles.primaryButton} disabled={saving}>
           {saving ? 'กำลังบันทึก…' : action === 'return' ? 'ส่งกลับให้นักศึกษาแก้ไข' : 'บันทึก PDF รับรอง'}
         </button>
-      </form>
+        </form>
+        )}
+      </div>
     </section>
   )
 }
@@ -174,7 +196,8 @@ export default function AdvisorReportWorkspace({ initialRound }: { initialRound?
     <div className={styles.stack}>
       <ReportReviewQueue
       initialRound={initialRound}
-        title="ตรวจรายงานโครงงาน"
+        layout="tabs"
+        title="ตรวจรายงาน"
         description="คิวรายงานที่รอตรวจจากโครงงานที่คุณได้รับมอบหมาย"
         roleLabel="ที่ปรึกษาโครงงาน"
         emptyMessage="ไม่มีรายงานที่รอตรวจ"
@@ -187,7 +210,10 @@ export default function AdvisorReportWorkspace({ initialRound }: { initialRound?
             }} />
         )}
       />
-      <AdvisorReportExceptions key={reviewed} />
+      <details className={styles.extraPanel}>
+        <summary>ข้อยกเว้นรับรายงานหลังปิดรอบ 3<AppIcon name="chevronDown" /></summary>
+        <AdvisorReportExceptions key={reviewed} />
+      </details>
     </div>
   )
 }

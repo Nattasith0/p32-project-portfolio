@@ -36,9 +36,9 @@
   right: -3rem;
   width: 25rem;
   height: 25rem;
-  border: 1px solid rgb(41 89 200 / 33%);
+  border: 1px solid rgb(9 87 219 / 33%);
   border-radius: 50%;
-  box-shadow: 0 0 0 25px rgb(41 89 200 / 6%);
+  box-shadow: 0 0 0 25px rgb(9 87 219 / 6%);
   content: '';
 }
 
@@ -66,7 +66,7 @@
 .roles li {
   color: var(--color-gold);
   font-size: clamp(1rem, 2.3vw, 1.35rem);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.5;
 }
 
@@ -91,8 +91,8 @@
   width: 44px;
   height: 44px;
   place-items: center;
-  border: 1px solid rgb(41 89 200 / 20%);
-  border-radius: 12px;
+  border: 1px solid rgb(9 87 219 / 20%);
+  border-radius: var(--radius-card);
   background: rgb(255 255 255 / 8%);
 }
 
@@ -120,7 +120,7 @@
   position: relative;
   margin: -18px clamp(8px, 2.6vw, 30px) 14px;
   padding: clamp(14px, 2.5vw, 27px);
-  border: 1px solid var(--color-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
@@ -128,7 +128,7 @@
 
 .body h3 {
   margin: 0 0 12px;
-  color: var(--color-navy);
+  color: var(--focus-ink);
   font-size: clamp(1.17rem, 2.5vw, 1.5rem);
   line-height: 1.4;
 }
@@ -157,8 +157,8 @@
   align-items: center;
   gap: clamp(8px, 1.2vw, 15px);
   padding: 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
   background: var(--color-background);
   box-shadow: var(--shadow-card);
 }
@@ -167,7 +167,7 @@
   display: block;
   min-width: 0;
   aspect-ratio: 1;
-  border-radius: 11px;
+  border-radius: var(--radius-card);
   background: var(--color-navy-deep) url('/workspace-guide-overview.webp') 5% center / 314% auto no-repeat;
 }
 
@@ -190,7 +190,7 @@
 }
 
 .steps strong {
-  color: var(--color-navy);
+  color: var(--focus-ink);
   font-size: 1.07rem;
   line-height: 1.45;
 }
@@ -198,7 +198,7 @@
 .steps p {
   margin: 4px 0 0;
   color: var(--color-muted);
-  font-size: .875rem;
+  font-size: 1rem;
   line-height: 1.55;
 }
 
@@ -216,8 +216,8 @@
 
 .task,
 a.menuCard {
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
   background: var(--color-background);
 }
 
@@ -228,7 +228,7 @@ a.menuCard {
   gap: 11px;
   min-height: 62px;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   color: var(--color-navy);
   list-style: none;
   text-decoration: none;
@@ -265,7 +265,7 @@ summary.menuCard::after {
   width: 42px;
   height: 42px;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   background: var(--color-gold-tint);
   color: var(--color-gold-ink);
 }
@@ -284,7 +284,7 @@ summary.menuCard::after {
 
 .menuCopy > span {
   color: var(--color-muted);
-  font-size: .875rem;
+  font-size: 1rem;
 }
 
 .taskSteps {
@@ -301,7 +301,7 @@ summary.menuCard::after {
   margin: 0 10px 6px;
   padding: 4px 8px;
   color: var(--color-navy);
-  font-weight: 700;
+  font-weight: 600;
   text-underline-offset: 3px;
 }
 
@@ -322,10 +322,10 @@ summary.menuCard::after {
   min-height: 44px;
   padding: 6px 16px;
   border: 1px solid var(--color-navy);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-button);
   background: var(--color-navy);
   color: var(--color-surface);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 

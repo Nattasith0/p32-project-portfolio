@@ -8,12 +8,13 @@
 }
 
 .header { justify-content: space-between; }
-.header h2 { margin: 0; color: var(--color-navy); font-size: clamp(1.3rem, 2.5vw, 1.65rem); }
+.header h2 { margin: 0; color: var(--focus-ink); font-size: clamp(1.3rem, 2.5vw, 1.65rem); }
 
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: .875rem;
+  container-type: inline-size;
 }
 
 .card {
@@ -22,14 +23,14 @@
   grid-template-rows: auto 1fr auto;
   gap: .65rem;
   padding: var(--space-card);
-  border: 1px solid var(--color-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   background: var(--color-surface);
   overflow-wrap: anywhere;
 }
 
-.cardHeader { display: flex; align-items: center; gap: .75rem; color: var(--color-navy); }
+.cardHeader { display: flex; align-items: center; gap: .75rem; color: var(--focus-ink); }
 .cardHeader h3 { margin: 0; font-size: 1.05rem; }
 .icon {
   display: grid;
@@ -37,14 +38,14 @@
   width: 2.5rem;
   height: 2.5rem;
   flex: 0 0 auto;
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   background: var(--color-gold-tint);
   color: var(--color-gold-ink);
 }
 .cardBody { display: grid; align-content: start; gap: .75rem; min-width: 0; }
 .cardBody p { margin: 0; }
-.projectName { font-weight: 700; }
-.projectName span { color: var(--color-muted); font-size: .875rem; font-weight: 400; }
+.projectName { font-weight: 600; }
+.projectName span { color: var(--color-muted); font-size: 1rem; font-weight: 400; }
 .projectPicker { display: grid; gap: .25rem; min-width: 0; }
 .projectPicker select {
   width: 100%;
@@ -52,7 +53,7 @@
   min-height: 44px;
   padding: .5rem;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   font: inherit;
   color: var(--color-navy);
   background: var(--color-surface);
@@ -66,9 +67,10 @@
   padding: .5rem 0;
   border-bottom: 1px solid var(--color-border);
 }
-.facts dd { margin: 0; font-weight: 650; color: var(--color-navy); }
+.facts dd { margin: 0; font-weight: 600; color: var(--focus-ink); }
 
-@media (min-width: 980px) {
+/* ดูความกว้างของการ์ด ไม่ใช่ของจอ เพราะบางช่วงจอกว้างแต่หน้าแบ่งสองฝั่ง การ์ดจึงแคบจนปุ่มถูกบีบ */
+@container (min-width: 46rem) {
   .card:only-child {
     grid-template-columns: minmax(12rem, 1fr) minmax(17rem, 2.15fr) auto;
     grid-template-rows: 1fr;
@@ -80,7 +82,7 @@
 }
 .queue { list-style: none; }
 .queue span, .muted { color: var(--color-muted); }
-.error { color: #9f2020; }
+.error { color: var(--color-error); }
 .link, .refresh { min-height: 44px; }
 .link {
   display: inline-flex;
@@ -88,17 +90,17 @@
   gap: .5rem;
   justify-self: start;
   padding: 7px 13px;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-button);
   color: var(--color-surface);
   background: var(--color-navy);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 .link:hover { background: var(--color-navy-deep); }
 .refresh {
   padding: .5rem .875rem;
   border: 1px solid var(--color-border);
-  border-radius: 9px;
+  border-radius: var(--radius-button);
   background: var(--color-surface);
   color: var(--color-navy);
   cursor: pointer;

@@ -8,7 +8,7 @@ const REPORT_MENU_ITEMS = new Map([
 ])
 
 export function createReportMenuRouter({
-  requireSession, authorizationService, enabledRoles, courseContentEnabled = false, mockImportEnabled = false, continuationEnabled = false, examRequestsEnabled = false, examCorrectionsEnabled = false, thesisReviewsEnabled = false, portfolioEnabled = false, portfolioViewerEnabled = false, profileEnabled = false, documentHubEnabled = false, workOverviewEnabled = false, hasSpecialCaseProjects,
+  requireSession, authorizationService, enabledRoles, courseContentEnabled = false, mockImportEnabled = false, dataImportEnabled = false, dataExportEnabled = false, continuationEnabled = false, examRequestsEnabled = false, examCorrectionsEnabled = false, thesisReviewsEnabled = false, portfolioEnabled = false, portfolioViewerEnabled = false, profileEnabled = false, documentHubEnabled = false, workOverviewEnabled = false, hasSpecialCaseProjects,
 }) {
   const router = Router()
   const availableRoles = new Set(enabledRoles)
@@ -48,6 +48,9 @@ export function createReportMenuRouter({
       (roles.some((role) => role === 'advisor' || role === 'examiner') && await hasSpecialCaseProjects(request.auth.userId)))) {
       items.push('special-cases')
     }
+    if (dataImportEnabled && roles.includes('course_manager')) items.push('manager-imports')
+    if (dataExportEnabled && roles.includes('course_manager')) items.push('manager-exports')
+    if (dataImportEnabled && roles.includes('system_admin')) items.push('admin-reference-imports')
     if (mockImportEnabled && roles.includes('system_admin')) {
       items.push('mock-import-preview')
     }

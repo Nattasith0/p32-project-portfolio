@@ -88,6 +88,24 @@ import { up as addPlan14, down as dropPlan14 } from '../../../migrations/1794430
 import { up as addPlan10, down as dropPlan10 } from '../../../migrations/1794434400000_add-thesis-delivery-evidence.js'
 import { up as addAccountProfiles } from '../../../migrations/1794438000000_add-account-profiles.js'
 import { up as addPortfolioViewerAccess } from '../../../migrations/1794441600000_add-portfolio-viewer-access.js'
+import { up as addPrivacyConsent } from '../../../migrations/1794456000000_add-privacy-notice-consent.js'
+import { up as addSignatureImages } from '../../../migrations/1794459600000_add-signature-images.js'
+import { up as addReportSignatures } from '../../../migrations/1794463200000_add-report-signatures.js'
+import { up as addExamSignatures } from '../../../migrations/1794466800000_add-exam-signatures.js'
+import { up as addEmailNotifications } from '../../../migrations/1794470400000_add-email-notifications.js'
+import { up as endSpecialCaseDelegations } from '../../../migrations/1794474000000_end-special-case-delegations.js'
+import { up as addDataImports } from '../../../migrations/1794477600000_add-data-imports.js'
+import { up as extendWorkEmail, down as dropWorkEmail } from '../../../migrations/1794481200000_extend-email-notifications.js'
+import { up as describeEmailContent } from '../../../migrations/1794484800000_describe-email-content-in-notice.js'
+import { up as addLineNotifications, down as dropLineNotifications } from '../../../migrations/1794488400000_add-line-notifications.js'
+import { createDataImportRepository } from '../../../src/modules/imports/data-import.repository.js'
+import { readImportPack } from '../../../src/modules/imports/import-pack.js'
+import { up as addDataExports } from '../../../migrations/1794492000000_add-data-exports.js'
+import { up as addPartnerApi } from '../../../migrations/1794495600000_add-partner-api.js'
+import { createPartnerRepository } from '../../../src/modules/partners/partner.repository.js'
+import { createDataExportRepository } from '../../../src/modules/exports/data-export.repository.js'
+import { buildIf03Pack } from '../../../src/modules/exports/if03-pack.js'
+import { grantConsents } from './support/fixture-database.mjs'
 import { up as addReportWindows, down as dropReportWindows } from '../../../migrations/1794416400000_add-report-submission-windows.js'
 import { up as confirmWindowRules, down as dropWindowRules } from '../../../migrations/1794420000000_confirm-report-window-rules.js'
 import { createReportWindowRepository } from '../../../src/modules/courses/report-window.repository.js'
@@ -199,6 +217,10 @@ let definitionsBeforeConfirmedRules
 let server
 let baseUrl
 
+// ช่องทาง LINE ต่อยอดจากคิวอีเมล จึงย้อนและลงคู่กันเสมอ
+const dropEmailExtension = (pgm) => { dropLineNotifications(pgm); dropWorkEmail(pgm) }
+const extendEmailNotifications = (pgm) => { extendWorkEmail(pgm); addLineNotifications(pgm) }
+
 async function executeMigration(migration, executor = database) {
   const statements = []
   migration({ sql: (sql) => statements.push(sql) })
@@ -231,6 +253,18 @@ before(async () => {
   await executeMigration(addPortfolioViewerAccess)
   await executeMigration(addWorkOverview)
   await executeMigration(addOverviewStatus)
+  await executeMigration(addPrivacyConsent)
+  await executeMigration(addSignatureImages)
+  await executeMigration(addReportSignatures)
+  await executeMigration(addExamSignatures)
+  await executeMigration(addEmailNotifications)
+  await executeMigration(endSpecialCaseDelegations)
+  await executeMigration(addDataImports)
+  await executeMigration(extendWorkEmail)
+  await executeMigration(describeEmailContent)
+  await executeMigration(addLineNotifications)
+  await executeMigration(addDataExports)
+  await executeMigration(addPartnerApi)
   const password = randomBytes(24).toString('hex')
   const passwordHash = await hashPassword(password)
   const accounts = [[student, 'student'], [advisor, 'advisor'], [manager, 'course_manager'], [otherStudent, 'student'], [otherAdvisor, 'advisor'], [otherManager, 'course_manager'], [examiner, 'examiner'], [otherExaminer, 'examiner'], [examStudent, 'student']]
@@ -1337,6 +1371,8 @@ test('TC15 keeps portfolio content private and persists separate sharing prefere
     await database.query('INSERT INTO p32.projects VALUES ($1, $2, $3)', [project, offering, 'TC15'])
     await database.query("INSERT INTO p32.project_participants VALUES ($1, $2, 'student'), ($1, $3, 'student')",
       [project, student, otherStudent])
+    // กติกาความยินยอมมีชุดตรวจของตัวเอง ข้อนี้ถือว่าเจ้าของยินยอมแชร์แล้ว
+    await grantConsents(database, student)
   } finally {
     await database.exec('SET ROLE p32_app')
   }
@@ -2993,6 +3029,7 @@ test('TC18 HIST-01/04 serves every continuation form and decision evidence versi
 
   // ฉบับ 1 ส่งด้วยฟังก์ชันชุดก่อน migration แล้วต้องอ่านได้หลังติดตั้ง migration ใหม่
   // ฟังก์ชันที่ PLAN-14 ต่อเติมต้องถอดก่อนสลับ migration เก่า แล้วติดตั้งคืนตามลำดับ
+  await asMigrator(() => executeMigration(dropEmailExtension))
   await asMigrator(() => executeMigration(dropPlan10))
   await asMigrator(() => executeMigration(dropPlan14))
   await asMigrator(() => executeMigration(dropContinuationFileHistory))
@@ -3009,6 +3046,7 @@ test('TC18 HIST-01/04 serves every continuation form and decision evidence versi
     await asMigrator(() => executeMigration(addContinuationFileHistory))
     await asMigrator(() => executeMigration(addPlan14))
     await asMigrator(() => executeMigration(addPlan10))
+    await asMigrator(() => executeMigration(extendEmailNotifications))
   }
 
   // ฉบับ 1 และ 2 ถูกส่งกลับพร้อมหลักฐาน ฉบับ 3 ยังรอผล
@@ -3455,6 +3493,7 @@ test('TC18 HIST-01/04 serves every exam correction version with item reviews to 
 
   // ฉบับ 1 ส่งก่อนติดตั้ง migration แล้วต้องอ่านได้หลังติดตั้ง
   // ฟังก์ชันที่ PLAN-14 ต่อเติมต้องถอดก่อนสลับ migration เก่า แล้วติดตั้งคืนตามลำดับ
+  await asMigrator(() => executeMigration(dropEmailExtension))
   await asMigrator(() => executeMigration(dropPlan10))
   await asMigrator(() => executeMigration(dropPlan14))
   await asMigrator(() => executeMigration(dropExamCorrectionFileHistory))
@@ -3467,6 +3506,7 @@ test('TC18 HIST-01/04 serves every exam correction version with item reviews to 
     await asMigrator(() => executeMigration(addExamCorrectionFileHistory))
     await asMigrator(() => executeMigration(addPlan14))
     await asMigrator(() => executeMigration(addPlan10))
+    await asMigrator(() => executeMigration(extendEmailNotifications))
   }
 
   // ฉบับ 1–2 ส่งกลับ ฉบับ 3 รอตรวจแล้วผ่านทุกข้อ ลำดับส่ง/ตรวจเดิมยังบังคับ
@@ -3682,6 +3722,7 @@ test('TC18 AC-18-01 HIST-01/04 serves every thesis version with checklist, endor
 
   // ฉบับ 1 ส่งก่อนติดตั้ง migration แล้วต้องอ่านได้หลังติดตั้ง
   // ฟังก์ชันที่ PLAN-14 ต่อเติมต้องถอดก่อนสลับ migration เก่า แล้วติดตั้งคืนตามลำดับ
+  await asMigrator(() => executeMigration(dropEmailExtension))
   await asMigrator(() => executeMigration(dropPlan10))
   await asMigrator(() => executeMigration(dropPlan14))
   await asMigrator(() => executeMigration(dropThesisFileHistory))
@@ -3696,6 +3737,7 @@ test('TC18 AC-18-01 HIST-01/04 serves every thesis version with checklist, endor
     await asMigrator(() => executeMigration(addThesisFileHistory))
     await asMigrator(() => executeMigration(addPlan14))
     await asMigrator(() => executeMigration(addPlan10))
+    await asMigrator(() => executeMigration(extendEmailNotifications))
   }
 
   // ก่อนมีการรับรอง ผู้ดูแลรายวิชายังไม่เห็นเล่มและเปิดไฟล์ไม่ได้
@@ -4843,12 +4885,14 @@ test('PLAN-19 lists exactly the documents each role can open through the module 
   const rowCounts = () => asDatabaseOwner(async () => (await database.query(
     'SELECT (SELECT count(*) FROM p32.report_versions) AS r, (SELECT count(*) FROM p32.thesis_versions) AS t')).rows[0])
   const beforeRollback = await rowCounts()
+  await asMigrator(() => executeMigration(dropEmailExtension))
   await asMigrator(() => executeMigration(dropPlan10))
   await asMigrator(() => executeMigration(dropPlan14))
   await asMigrator(() => executeMigration(dropDocumentHistory))
   await asMigrator(() => executeMigration(addDocumentHistory))
   await asMigrator(() => executeMigration(addPlan14))
   await asMigrator(() => executeMigration(addPlan10))
+  await asMigrator(() => executeMigration(extendEmailNotifications))
   assert.deepEqual(await rowCounts(), beforeRollback)
   assert.deepEqual((await walk('student', otherStudent, pagedProject)).map((page) => page.documents.length), [20, 20, 5])
 })
@@ -5214,6 +5258,9 @@ test('PLAN-12 closes the older submission functions and protects the new records
     const rollback = new Error('rollback rehearsal')
     await assert.rejects(database.transaction(async (transaction) => {
       await transaction.exec(clearReportRuleRecords)
+      await transaction.exec('SET ROLE p32_migrator')
+      await executeMigration(dropEmailExtension, transaction)
+      await transaction.exec('RESET ROLE')
       await executeMigration(dropWindowRules, transaction)
       assert.deepEqual(await reportRuleDefinitions(transaction), definitionsBeforeConfirmedRules)
       await executeMigration(dropReportWindows, transaction)
@@ -5629,6 +5676,9 @@ test('PLAN-12 upgrades first-round records without inventing expiry or source wi
           'SELECT outcome FROM p32.write_report_window($1, $2, $3::smallint, 0, $4, $5)', [manager, offering, round, opens, closes])
 
         await transaction.exec(clearReportRuleRecords)
+        await transaction.exec('SET ROLE p32_migrator')
+        await executeMigration(dropEmailExtension, transaction)
+        await transaction.exec('RESET ROLE')
         await executeMigration(dropWindowRules, transaction)
         assert.equal(await write(1, at('2030-09-01'), at('2030-09-10')), 'saved')
         assert.equal(await write(3, at('2030-10-01'), at('2030-10-10')), 'saved')
@@ -7545,8 +7595,22 @@ function plan17Recorder(project, username, actor = manager) {
   })
 }
 
+// FR-14.05–14.06: ผู้รับมอบต้องเป็นกรรมการสอบของโครงงาน จึงตั้งกำหนดสอบที่มีบัญชีเหล่านี้ก่อน
+async function plan17Examiners(project, chair, member) {
+  const request = await prepareEligibleExam(project, 'PLAN-17 examiners')
+  const committee = JSON.parse(plan16Committee(chair))
+  if (member) committee[1].username = member
+  const { rows: [{ outcome }] } = await database.query(
+    "SELECT p32.save_exam_schedule($1, $2, 0, DATE '2027-01-20', TIME '09:00', 'ห้องสอบสมมติ', $3::jsonb, $4) AS outcome",
+    [manager, request, JSON.stringify(committee), pdf])
+  assert.equal(outcome, 'saved')
+  return request
+}
+
 test('PLAN-17 FR-14.01–02 keeps five case kinds, their files and authors apart per project without changing project data', async () => {
   const { projects: [first, second] } = await addPlanCourse(1977, 2)
+  await plan17Examiners(first, examiner)
+  await asDatabaseOwner(() => database.query("INSERT INTO p32.project_participants VALUES ($1, $2, 'advisor')", [first, otherAdvisor]))
   const projectData = () => asDatabaseOwner(async () => (await database.query(
     `SELECT to_jsonb(p) AS project, (SELECT jsonb_agg(to_jsonb(m) ORDER BY m.user_id) FROM p32.project_participants AS m WHERE m.project_id = p.project_id) AS members
      FROM p32.projects AS p WHERE p.project_id = ANY($1::uuid[]) ORDER BY p.project_id`, [[first, second]])).rows)
@@ -7630,6 +7694,7 @@ test('PLAN-17 rechecks course content and special case routes after revocation w
   const eventBody = { kind: 'event', title: 'กิจกรรม', startsOn: '2099-04-04' }
   const eventId = await plan17Created(courseRequest(`/${offering}/schedule`, { method: 'POST', body: eventBody }), 'eventId')
   const cancelEventId = await plan17Created(courseRequest(`/${offering}/schedule`, { method: 'POST', body: eventBody }), 'eventId')
+  await plan17Examiners(project, examiner, otherExaminer)
   const documentId = await plan17Created(documentRequest('', { offering, method: 'POST', body: documentForm('เอกสารแก้') }), 'documentId')
   const archiveDocumentId = await plan17Created(documentRequest('', { offering, method: 'POST', body: documentForm('เอกสารเก็บ') }), 'documentId')
   assert.equal((await plan17Recorder(project, examiner)).status, 204)
@@ -7721,6 +7786,11 @@ test('PLAN-17 rechecks course content and special case routes after revocation w
   for (const [name, actor] of Object.entries(actors)) {
     // บทบาทเดียวของบัญชีถูกถอน: ด่านบทบาทตอบ 403 ส่วนข้อมูลรายวิชาที่คิดจากบทบาทตอบ 404
     await whileRemoved('user_roles', 'user_id = $1 AND role_code = $2', [actor.userId, actor.role], () => denied(name, actor, 'role removed', [403, 404]))
+    if (name === 'recorder') {
+      // FR-14.06: คืนบทบาทแล้วการมอบหมายที่สิ้นสุดไม่กลับมาเอง
+      await denied(name, actor, 'role restored without a new delegation', [404])
+      assert.equal((await plan17Recorder(project, examiner)).status, 204)
+    }
     await asDatabaseOwner(() => database.query('UPDATE p32.users SET is_active = FALSE WHERE user_id = $1', [actor.userId]))
     try { await denied(name, actor, 'account inactive', [401]) } finally {
       await asDatabaseOwner(() => database.query('UPDATE p32.users SET is_active = TRUE WHERE user_id = $1', [actor.userId]))
@@ -7777,6 +7847,7 @@ test('PLAN-17 rechecks course content and special case routes after revocation w
 
 test('PLAN-17 native orders concurrent course content and special case writes across connections', { skip: needsNativePostgres }, async () => {
   const { offering, projects: [project] } = await addPlanCourse(1979, 1)
+  await plan17Examiners(project, examiner, otherExaminer)
   const itemId = await plan17Created(courseRequest(`/${offering}/announcements`, { method: 'POST', body: { title: 'แข่ง', content: 'แข่ง' } }), 'announcementId')
   const eventId = await plan17Created(courseRequest(`/${offering}/schedule`, { method: 'POST', body: { kind: 'event', title: 'แข่ง', startsOn: '2099-05-05' } }), 'eventId')
   const documentId = await plan17Created(documentRequest('', { offering, method: 'POST', body: documentForm('แข่ง') }), 'documentId')
@@ -7840,6 +7911,212 @@ test('PLAN-17 native orders concurrent course content and special case writes ac
       (SELECT count(*)::int FROM p32.special_case_decisions AS d JOIN p32.special_cases AS c USING (case_id) WHERE c.project_id = $4) AS decisions`,
     [itemId, eventId, documentId, project])
     assert.deepEqual(counts, { announcements: 3, schedule: 2, documents: 2, decisions: 1 })
+  })
+})
+
+// อีเมลเข้าคิวใน transaction เดียวกับงานหลัก จึงต้องล็อกโครงงานก่อนคำขอเหมือนการประเมินของที่ปรึกษา มิฉะนั้นสองงานรอกันเองแล้วงานหนึ่งล้ม
+test('CFR-09.08 native queues a decision email without deadlocking the advisor assessment of the same request', { skip: needsNativePostgres }, async () => {
+  const { projects: [project] } = await addPlanCourse(1985, 1)
+  const request = await asDatabaseOwner(async () => {
+    await database.query('INSERT INTO p32.notification_settings (user_id, email_enabled) VALUES ($1, TRUE) ON CONFLICT (user_id) DO UPDATE SET email_enabled = TRUE', [examStudent])
+    return (await database.query(`INSERT INTO p32.continuation_requests (project_id, version_number, title, submitted_by, form_pdf)
+      VALUES ($1, 1, 'พร้อมกัน', $2, $3) RETURNING request_id`, [project, examStudent, pdf])).rows[0].request_id
+  })
+  try {
+    await withAppConnections(2, async (one, two) => {
+      // เปิดจังหวะที่ฝั่งที่ปรึกษาล็อกโครงงานแล้วแต่ยังไม่ถึงคำขอ ซึ่งในฟังก์ชันจริงสั้นมาก
+      await one.query('RESET ROLE')
+      await one.query('BEGIN')
+      await one.query('SELECT 1 FROM p32.projects WHERE project_id = $1 FOR UPDATE', [project])
+      const decided = outcomeOf(two, "SELECT p32.record_continuation_decision($1, $2, 'changes_requested', 'แก้', $3) AS outcome", [manager, request, pdf])
+      await assertBlocked(two, decided)
+      const assessed = await outcomeOf(one, 'SELECT p32.record_continuation_assessment($1, $2, 0, 70, TRUE, TRUE, TRUE, $3) AS outcome', [advisor, request, pdf])
+      await one.query('COMMIT')
+      assert.deepEqual([assessed, await decided], ['saved', 'saved'])
+    })
+    const { rows } = await asDatabaseOwner(() => database.query(
+      'SELECT user_id, event_key FROM p32.email_deliveries WHERE project_id = $1', [project]))
+    assert.deepEqual(rows, [{ user_id: examStudent, event_key: `continuation:${request}:decided` }])
+  } finally {
+    await asDatabaseOwner(() => database.query('DELETE FROM p32.notification_settings WHERE user_id = $1', [examStudent]))
+  }
+})
+
+test('FR-14.06 native orders a delegation against the removal of the same person across connections', { skip: needsNativePostgres }, async () => {
+  const { projects: [advised, examined] } = await addPlanCourse(1980, 2)
+  const request = await plan17Examiners(examined, examiner)
+  const recorder = (client, project, user) => outcomeOf(client, 'SELECT p32.set_special_case_recorder($1, $2, $3) AS outcome', [manager, project, user])
+  const schedule = (client, expected, chair) => outcomeOf(client,
+    "SELECT p32.save_exam_schedule($1, $2, $3, DATE '2027-01-21', TIME '09:00', 'ห้องสอบสมมติ', $4::jsonb, $5) AS outcome",
+    [manager, request, expected, plan16Committee(chair), pdf])
+  const holders = (project) => asDatabaseOwner(async () => (await database.query(
+    'SELECT user_id FROM p32.special_case_delegations WHERE project_id = $1 ORDER BY event_id', [project])).rows.map((row) => row.user_id))
+
+  await withAppConnections(2, async (one, two) => {
+    const ordered = async (first, second) => {
+      await one.query('BEGIN')
+      const early = await first()
+      const pending = second()
+      await assertBlocked(two, pending)
+      await one.query('COMMIT')
+      return [early, await pending]
+    }
+    assert.deepEqual(await ordered(() => recorder(one, examined, examiner), () => schedule(two, 1, otherExaminer)), ['saved', 'saved'])
+    assert.deepEqual(await holders(examined), [examiner, null], 'the later removal sees the delegation')
+    assert.equal(await recorder(one, examined, otherExaminer), 'saved')
+    // คนที่กำลังถูกถอนเป็นผู้รับมอบอยู่ และผู้ดูแลมอบซ้ำพร้อมกัน ต้องไม่รอกันเป็นวง
+    assert.deepEqual(await ordered(() => schedule(one, 2, examiner), () => recorder(two, examined, otherExaminer)), ['saved', 'invalid'])
+    assert.deepEqual(await holders(examined), [examiner, null, otherExaminer, null])
+
+    // ถอนที่ปรึกษาด้วยสิทธิ์เจ้าของฐาน เพราะแอปยังไม่มีเส้นทางถอนที่ปรึกษา
+    const remove = async (client) => {
+      await client.query('RESET ROLE')
+      await client.query("DELETE FROM p32.project_participants WHERE project_id = $1 AND user_id = $2 AND relationship = 'advisor'", [advised, advisor])
+      return 'removed'
+    }
+    assert.deepEqual(await ordered(() => recorder(one, advised, advisor), () => remove(two)), ['saved', 'removed'])
+    assert.deepEqual(await holders(advised), [advisor, null])
+  })
+})
+
+// สองแท็บหรือผู้ดูแลสองคนยืนยันพร้อมกันต้องได้โครงงานเดียว และการถอนคนต้องเรียงกับการมอบหมายที่ทำอยู่
+test('FR-01.03 native orders the same pack, person links and removals across connections', { skip: needsNativePostgres }, async () => {
+  const { offering } = await addPlanCourse(1990, 1)
+  const [{ academic_year: year, term_code: term }] = await asDatabaseOwner(async () =>
+    (await database.query('SELECT academic_year, term_code FROM p32.course_offerings WHERE course_offering_id = $1', [offering])).rows)
+  const pack = (batchId, version, advisorRef) => ({
+    ...readImportPack({
+      schema_version: '1.0', interface_id: 'IF02', source_system: 'P31', target_system: 'P32', batch_id: batchId, exported_at: '2026-12-25T00:00:00Z',
+      period: { academic_year_id: `AY${year}`, term_id: term }, attachments: [],
+      records: [{ source_record_id: 'NATIVE-R', source_record_version: version, data: {
+        approved_project_id: 'NATIVE-P', approval_status: 'approved', proposal_version: version, member_refs: ['NATIVE-S'], advisor_ref: advisorRef } }],
+    }, 'IF02'), courseOfferingId: offering, managers: {},
+  })
+  const rows = (sql, values) => asDatabaseOwner(async () => (await database.query(sql, values)).rows)
+  await withAppConnections(2, async (one, two) => {
+    const [first, second] = [one, two].map(createDataImportRepository)
+    const ordered = async (early, late) => {
+      await one.query('BEGIN')
+      const done = await early()
+      const pending = late()
+      await assertBlocked(two, pending)
+      await one.query('COMMIT')
+      return [done, await pending]
+    }
+    const original = pack('NATIVE-1', 1, 'NATIVE-T1')
+    const { fingerprint } = await first.preview(manager, original)
+    const [saved, replayed] = await ordered(() => first.confirm(manager, original, fingerprint), () => second.confirm(manager, original, fingerprint))
+    assert.deepEqual([saved.outcome, replayed.outcome, replayed.receiptId], ['saved', 'replayed', saved.receiptId])
+    const [source] = await rows("SELECT project_id FROM p32.project_sources WHERE project_ref = 'NATIVE-P'")
+    assert.equal((await rows("SELECT 1 FROM p32.projects WHERE group_label LIKE 'NATIVE-P%'")).length, 1)
+
+    // จับคู่รหัสเดียวกันพร้อมกัน คนแรกได้ คนที่สองถูกปฏิเสธ
+    const person = async (ref) => (await rows('SELECT person_ref_id FROM p32.person_refs WHERE ref = $1', [ref]))[0].person_ref_id
+    const [advisorRef, studentRef] = [await person('NATIVE-T1'), await person('NATIVE-S')]
+    assert.deepEqual(await ordered(() => first.linkPerson(manager, 'course_manager', advisorRef, advisor, null),
+      () => second.linkPerson(manager, 'course_manager', advisorRef, otherAdvisor, null)), ['saved', 'locked'])
+    assert.equal(await first.linkPerson(manager, 'course_manager', studentRef, examStudent, null), 'saved')
+
+    // รุ่นใหม่ที่เปลี่ยนที่ปรึกษา รอการมอบหมายกรณีพิเศษที่ทำอยู่ แล้วสิ้นสุดการมอบหมายนั้น (FR-14.06)
+    const next = pack('NATIVE-2', 2, 'NATIVE-T2')
+    const checked = await first.preview(manager, next)
+    const [delegated, updated] = await ordered(
+      () => outcomeOf(one, 'SELECT p32.set_special_case_recorder($1, $2, $3) AS outcome', [manager, source.project_id, advisor]),
+      () => second.confirm(manager, next, checked.fingerprint))
+    assert.deepEqual([delegated, updated.outcome], ['saved', 'saved'])
+    assert.deepEqual((await rows('SELECT user_id FROM p32.special_case_delegations WHERE project_id = $1 ORDER BY event_id', [source.project_id])).map((row) => row.user_id), [advisor, null])
+    assert.deepEqual(await rows('SELECT user_id, relationship FROM p32.project_participants WHERE project_id = $1', [source.project_id]), [{ user_id: examStudent, relationship: 'student' }])
+
+    // รุ่นเดียวกันจากสองแพ็กที่ตรวจไว้พร้อมกัน แพ็กหลังต้องตรวจใหม่
+    const [a, b] = [pack('NATIVE-3', 3, 'NATIVE-T3'), pack('NATIVE-4', 3, 'NATIVE-T3')]
+    const [left, right] = [await first.preview(manager, a), await first.preview(manager, b)]
+    const [won, lost] = await ordered(() => first.confirm(manager, a, left.fingerprint), () => second.confirm(manager, b, right.fingerprint))
+    assert.deepEqual([won.outcome, lost.outcome], ['saved', 'changed'])
+  })
+})
+
+// ระบบเพื่อนส่งซ้ำพร้อมกัน คนตรวจกดพร้อมกัน และเพิกถอนกุญแจระหว่างส่ง
+test('CFR-01.02 FR-01.07 native keeps one received batch and one result across connections', { skip: needsNativePostgres }, async () => {
+  const { offering } = await addPlanCourse(1994, 1)
+  const [{ key_id: keyId }] = await asDatabaseOwner(async () => (await database.query(`INSERT INTO p32.partner_api_keys (caller_system, interfaces, key_hash, expires_at)
+    VALUES ('P31', '{IF02}', sha256('native'), now() + INTERVAL '1 day') RETURNING key_id`)).rows)
+  const pack = (batchId, ref) => readImportPack({
+    schema_version: '1.0', interface_id: 'IF02', source_system: 'P31', target_system: 'P32', batch_id: batchId, exported_at: '2026-12-25T03:00:00Z',
+    period: { academic_year_id: 'AY2573', term_id: '1' }, attachments: [],
+    records: [{ source_record_id: ref, source_record_version: 1, data: { approved_project_id: ref, approval_status: 'approved', proposal_version: 1, member_refs: [ref + '-S'], advisor_ref: ref + '-T' } }],
+  }, 'IF02')
+  await withAppConnections(2, async (one, two) => {
+    const [sender, resender] = [one, two].map(createPartnerRepository)
+    const [reviewer, other] = [one, two].map(createDataImportRepository)
+    const ordered = async (early, late) => {
+      await one.query('BEGIN')
+      const done = await early()
+      const pending = late()
+      await assertBlocked(two, pending)
+      await one.query('COMMIT')
+      return [done, await pending.catch((error) => error.code)]
+    }
+    const checksum = 'a'.repeat(64)
+    const [created, known] = await ordered(() => sender.receive(keyId, pack('PARTNER-1', 'PARTNER-P'), checksum), () => resender.receive(keyId, pack('PARTNER-1', 'PARTNER-P'), checksum))
+    assert.deepEqual([created.outcome, known.outcome, known.receipt], ['created', 'known', created.receipt])
+    const conflicting = await ordered(() => sender.receive(keyId, pack('PARTNER-2', 'PARTNER-Q'), checksum), () => resender.receive(keyId, pack('PARTNER-2', 'PARTNER-X'), checksum))
+    assert.deepEqual(conflicting.map((result) => result.outcome), ['created', 'conflict'])
+
+    // คนหนึ่งไม่รับ อีกคนกดยืนยันจากผลตรวจที่เปิดค้างไว้: ผลเดียวเท่านั้น และไม่มีโครงงานค้าง
+    const receivedId = created.receipt.import_batch_id
+    const received = { ...await reviewer.readReceived(manager, receivedId), courseOfferingId: offering, managers: {} }
+    const { fingerprint, canConfirm } = await reviewer.preview(manager, received)
+    assert.equal(canConfirm, true)
+    assert.deepEqual(await ordered(() => reviewer.rejectReceived(manager, receivedId, 'ทดสอบ'), () => other.confirm(manager, received, fingerprint)), ['saved', 'P3202'])
+    const projects = await asDatabaseOwner(async () => (await database.query("SELECT 1 FROM p32.project_sources WHERE project_ref LIKE 'PARTNER-%'")).rows)
+    assert.equal(projects.length, 0)
+    assert.equal((await sender.receipt(keyId, receivedId)).status, 'rejected')
+
+    // เพิกถอนก่อน การส่งที่รออยู่ต้องถูกปฏิเสธ
+    await database.query('BEGIN')
+    await database.exec('RESET ROLE')
+    await database.query('UPDATE p32.partner_api_keys SET revoked_at = now() WHERE key_id = $1', [keyId])
+    const late = resender.receive(keyId, pack('PARTNER-3', 'PARTNER-R'), checksum)
+    await assertBlocked(two, late)
+    await database.query('COMMIT')
+    await database.exec('SET ROLE p32_app')
+    assert.equal((await late).outcome, 'unauthenticated')
+  })
+})
+
+// กดเตรียมหรือกดส่งพร้อมกันจากสองแท็บ ต้องไม่ได้สองแพ็กหรือส่งซ้อนกัน
+test('FR-16.04 native prepares one pack and sends it once across connections', { skip: needsNativePostgres }, async () => {
+  const { offering, projects: [project] } = await addPlanCourse(1992, 1)
+  await asDatabaseOwner(() => database.query(`INSERT INTO p32.project_sources (project_id, source_system, project_ref, source_record_id, proposal_version)
+    VALUES ($1, 'P31', 'NATIVE-EXPORT', 'NATIVE-EXPORT', 1)`, [project]))
+  await withAppConnections(2, async (one, two) => {
+    const [first, second] = [one, two].map(createDataExportRepository)
+    const ordered = async (early, late) => {
+      await one.query('BEGIN')
+      const done = await early()
+      const pending = late()
+      await assertBlocked(two, pending)
+      await one.query('COMMIT')
+      return [done, await pending]
+    }
+    const source = await first.source(manager, offering)
+    const save = (repository) => repository.save(manager, offering, source.fingerprint, buildIf03Pack(source))
+    const [saved, late] = await ordered(() => save(first), () => save(second))
+    assert.deepEqual([saved.outcome, late.outcome], ['saved', 'changed'])
+
+    const [sending, busy] = await ordered(() => first.start(manager, saved.exportId, 'api'), () => second.start(manager, saved.exportId, 'api'))
+    assert.deepEqual([sending.outcome, busy.outcome], ['started', 'busy'])
+    assert.equal(await second.record(sending.attemptId, { state: 'waiting', importBatchId: 'IMP-NATIVE' }), 'waiting')
+
+    // ถอนผู้ดูแลก่อน การส่งที่ค้างอยู่ต้องถูกปฏิเสธ
+    await database.query('BEGIN')
+    await database.exec('RESET ROLE')
+    await database.query('DELETE FROM p32.course_manager_assignments WHERE user_id = $1 AND course_offering_id = $2', [manager, offering])
+    const revoked = second.start(manager, saved.exportId, 'api')
+    await assertBlocked(two, revoked)
+    await database.query('COMMIT')
+    await database.exec('SET ROLE p32_app')
+    assert.equal((await revoked).outcome, 'not_found')
   })
 })
 

@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "interface_id": "IF02",
+  "source_system": "P31",
+  "target_system": "P32",
+  "batch_id": "DEMO-IF02-103",
+  "exported_at": "2026-12-25T09:00:00+07:00",
+  "period": {
+    "academic_year_id": "AY2569",
+    "term_id": "2"
+  },
+  "records": [
+    {
+      "source_record_id": "DEMO-R104",
+      "source_record_version": 1,
+      "data": {
+        "approved_project_id": "DEMO-PRJ-104",
+        "approval_status": "approved",
+        "proposal_version": 1,
+        "title": "โครงงานที่ถูกต้อง",
+        "approval_date": "2026-12-01",
+        "approved_document_ref": "DEMO-DOC-104",
+        "member_refs": [
+          "DEMO-S06"
+        ],
+        "advisor_ref": "DEMO-T01"
+      }
+    },
+    {
+      "source_record_id": "DEMO-R103",
+      "source_record_version": 1,
+      "data": {
+        "approved_project_id": "DEMO-PRJ-103",
+        "approval_status": "pending",
+        "proposal_version": 1,
+        "title": "โครงงานที่ยังไม่อนุมัติ",
+        "approval_date": "2026-02-30",
+        "approved_document_ref": "DEMO-DOC-103",
+        "member_refs": [
+          "DEMO-S05"
+        ],
+        "advisor_ref": "DEMO-T01"
+      }
+    }
+  ],
+  "attachments": []
+}

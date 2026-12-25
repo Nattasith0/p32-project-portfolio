@@ -7,7 +7,8 @@ import { listExamRequests } from '../../api/examRequestApi'
 import { listStudentReportHistory } from '../../api/studentReportApi'
 import { getThesisReceipts } from '../../api/thesisReceiptApi'
 import { getThesis } from '../../api/thesisReviewApi'
-import { currentStage, examStages, stageStates, STAGES, type StageDone } from './studentStages'
+import Steps from '../ui/Steps'
+import { examStages, stageStates, STAGES, type StageDone } from './studentStages'
 import type { StudentSnapshot } from './studentWorkStatus'
 import styles from './StageRoute.module.css'
 
@@ -61,25 +62,13 @@ export function useStages(projectId: string) {
   return data?.projectId === projectId ? data.stages : null
 }
 
-const stateText = { done: 'เสร็จแล้ว', now: 'ขั้นปัจจุบัน', todo: 'ยังไม่ถึง', unknown: 'ไม่ทราบสถานะ' }
-
-export default function StageRoute({ projectId }: { projectId: string }) {
-  const stages = useStages(projectId)
-  if (!stages) return null
+// 9 ขั้นของโครงงาน จอกว้างเรียงแนวนอน จอแคบเป็นรายการแนวตั้ง
+export default function StageRoute({ stages }: { stages: StageData }) {
   const states = stageStates(stages.done)
-  const current = currentStage(stages.done)
   return (
-    <div className={styles.route}>
-      <ol aria-label="ขั้นตอนของโครงงาน">
-        {STAGES.map((stage, index) => (
-          <li key={stage.label} data-state={states[index]} aria-current={states[index] === 'now' ? 'step' : undefined}>
-            <span>{stage.label}</span>
-            <span className="visually-hidden"> {stateText[states[index]]}</span>
-          </li>
-        ))}
-      </ol>
-      <p>{current !== null ? `ขั้นที่ ${current + 1} จาก ${STAGES.length}: ${STAGES[current].label}`
-        : stages.done.every(Boolean) ? 'ครบทุกขั้นแล้ว' : 'โหลดสถานะบางขั้นไม่สำเร็จ'}</p>
-    </div>
+    <section className={styles.route} aria-labelledby="project-stages-title">
+      <h2 id="project-stages-title">ขั้นตอนโครงงาน</h2>
+      <Steps steps={STAGES.map((label, index) => ({ label, state: states[index] }))} />
+    </section>
   )
 }

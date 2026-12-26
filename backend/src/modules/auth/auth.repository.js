@@ -17,7 +17,16 @@ export function createAuthRepository(database) {
         return result.rows[0] ?? null
     }
 
-    return { findUserByUsername }
+    async function findUserById(userId) {
+        const result = await database.query(
+            'SELECT password_hash, is_active, email_verified_at FROM p32.users WHERE user_id = $1',
+            [userId],
+        )
+
+        return result.rows[0] ?? null
+    }
+
+    return { findUserByUsername, findUserById }
 }
 
 // คงชื่อ export เดิมสำหรับคำสั่งตรวจ repository ที่เคยใช้

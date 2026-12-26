@@ -54,6 +54,7 @@
 | `GET /api/v1/course-manager/exam-requests` | คำขอที่รับรองแล้ว (และคำขอเดิมที่มีผลตรวจเอกสาร) ในรายวิชาและภาคเรียนที่ดูแล เรียงจากเวลายื่นล่าสุด พร้อม `similarityChecks` และ `latestCheckedVersion` |
 | `GET /api/v1/advisor/exam-requests?view=pending\|all&after=` | คิวรอพิจารณา (ค่าเริ่มต้น) หรือทุกฉบับของโครงงานที่ได้รับมอบหมาย |
 | `POST /api/v1/advisor/exam-requests/:requestId/certification` | `multipart/form-data` มี `confirmed=true`, `note` (เว้นว่างได้ ไม่เกิน 2,000) และ PDF `signed` คืน `204` |
+| `…/advisor/exam-requests/:requestId/signature-layout`, `signature-preview`, `signature-approval` | รับรองโดยลงลายเซ็นใน ENG.P.03 ดู [ลงลายเซ็นในเอกสาร](signature.md) |
 | `POST /api/v1/advisor/exam-requests/:requestId/return` | JSON `note` 1–2,000 ตัวอักษร คืน `204` |
 | `POST /api/v1/course-manager/exam-requests/:requestId/similarity-checks` | `multipart/form-data` มี `previous` (จำนวนผลของฉบับนี้ที่เห็น), `similarityPercent`, `outcome`, `considerer` 1–200, `note` 1–2,000 และ PDF `report` คืน `204` |
 | `GET /api/v1/course-manager/exam-requests/:requestId/similarity-checks/:sequence` | ดาวน์โหลดรายงาน ชื่อ `exam-request-<projectId>-v<n>-similarity-<sequence>.pdf` |

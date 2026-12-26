@@ -1136,3 +1136,16 @@ test('full app: direct JSON and a local IF02 file reject the same mixed package'
   assertFailure(await sendMockPreview(send, { body: undefined, rawBody: '{"records":' }), 400, 'INVALID_JSON')
   assert.equal(stats.importWrites, 0)
 })
+
+test('CFR-04.11 counts login requests per real client behind the web server', async (t) => {
+  const { send } = await fixture(t)
+  const login = (forwardedFor) => send({
+    method: 'POST', path: '/api/v1/auth/login', cookieHeader: null, body: {},
+    headers: { Origin: 'http://localhost:5173', ...(forwardedFor && { 'X-Forwarded-For': forwardedFor }) },
+  })
+  // ไม่มี challenge จึงได้ 403 แต่นับโควตาแล้ว
+  for (let index = 0; index < 60; index += 1) assert.equal((await login('198.51.100.1')).status, 403)
+  assert.equal((await login('198.51.100.1')).status, 429)
+  assert.equal((await login('198.51.100.2')).status, 403, 'ต้นทางอื่นต้องไม่ถูกปฏิเสธ')
+  assert.equal((await login('203.0.113.9, 198.51.100.1')).status, 429, 'ค่าที่ผู้ใช้ปลอมไว้ด้านหน้าต้องไม่ช่วยเลี่ยง')
+})

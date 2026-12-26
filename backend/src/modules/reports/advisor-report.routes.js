@@ -9,6 +9,7 @@ import {
   sendReportError, sendReportPdf, validateReportTarget,
 } from './report-http.js'
 import { addAdvisorExceptionRoutes } from './advisor-exception.routes.js'
+import { addSigningRoutes } from '../signature/signing.routes.js'
 
 const APPROVAL_FAILURES = new Map([
   ['reused_document', [409, 'SIGNED_REPORT_ALREADY_USED', 'PDF นี้ใช้รับรองรายงานฉบับอื่นของโครงงานแล้ว']],
@@ -25,7 +26,7 @@ function requireSignatureConfirmation(request, response, next) {
 }
 
 export function createAdvisorReportRouter({
-  webOrigin, requireSession, authorizationService, sessionService, advisorReportRepository,
+  webOrigin, requireSession, authorizationService, sessionService, authService, limitPasswordAttempts, advisorReportRepository,
 }) {
   const router = Router()
   const requireOrigin = createRequireOrigin({ webOrigin })
@@ -35,6 +36,15 @@ export function createAdvisorReportRouter({
   router.use(requireOrigin, requireSession, requireAdvisor)
 
   addAdvisorExceptionRoutes(router, { requireCsrf, advisorReportRepository })
+  addSigningRoutes(router, {
+    path: VERSION_PATH, form: 'ENG.P.01', validateTarget: validateReportTarget, requireMutation: [requireCsrf],
+    authService, limitPasswordAttempts, readTarget: reportTarget,
+    getMaterial: advisorReportRepository.getSigningMaterial, approve: advisorReportRepository.approveWithSignature,
+    failures: {
+      not_found: [404, 'REPORT_NOT_FOUND', 'ไม่พบรายงานที่เปิดได้'],
+      not_pending: APPROVAL_FAILURES.get('not_pending'),
+    },
+  })
 
   router.get('/', async (request, response) => {
     const query = readReportQueueQuery(request.query)

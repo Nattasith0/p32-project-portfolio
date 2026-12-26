@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react'
+import AppIcon from './AppIcon'
 import { tooLargePdf } from './fileLimit'
 import styles from './Kit.module.css'
 
 // ช่องแนบไฟล์แบบกรอบเส้นประ ตัว input จริงคลุมทั้งกรอบ จึงยังคลิก ลากวาง ใช้คีย์บอร์ด และตรวจ required ตามเดิม
-export default function FileDrop({ onChange, accept = '.pdf,application/pdf', hint = 'เลือกไฟล์ PDF (ไม่เกิน 5 MiB)', ...props }:
+export default function FileDrop({ onChange, accept = '.pdf,application/pdf', hint = 'เลือกไฟล์ PDF หรือลากมาวาง (ไม่เกิน 5 MiB)', ...props }:
   InputHTMLAttributes<HTMLInputElement> & { hint?: string; ref?: React.Ref<HTMLInputElement> }) {
   const [name, setName] = useState('')
   const [rejected, setRejected] = useState('')
@@ -31,6 +32,7 @@ export default function FileDrop({ onChange, accept = '.pdf,application/pdf', hi
         setRejected(tooLarge ? file?.name ?? '' : '')
         onChange?.(event)
       }} />
+      <AppIcon name={name ? 'documents' : 'upload'} />
       <span aria-hidden="true">{name || hint}</span>
     </span>
     {rejected && <span role="alert" className={styles.dropError}>ไม่ได้แนบ {rejected}: ไฟล์ PDF ต้องมีขนาดไม่เกิน 5 MiB</span>}

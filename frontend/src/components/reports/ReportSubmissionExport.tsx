@@ -65,11 +65,11 @@ export default function ReportSubmissionExport({ roundNumber }: { roundNumber: R
         {selectedId && (
           <>
             <a href={exportPath + 'submission-status.xlsx?' + query}
-              className={styles.downloadLink} download>ดาวน์โหลด XLSX</a>
+              className={styles.secondaryButton} download>ดาวน์โหลด XLSX</a>
             <a href={exportPath + 'progress-summary.pdf?' + query}
-              className={styles.downloadLink} download>ดาวน์โหลด PDF สรุปความก้าวหน้า</a>
+              className={styles.secondaryButton} download>ดาวน์โหลด PDF สรุปความก้าวหน้า</a>
             <a href={exportPath + 'progress-summary/print?' + query}
-              className={styles.downloadLink} target="_blank" rel="noreferrer">เปิดหน้าพิมพ์</a>
+              className={styles.secondaryButton} target="_blank" rel="noreferrer">เปิดหน้าพิมพ์</a>
           </>
         )}
         {error && <button type="button" className={styles.secondaryButton} onClick={() => loadMore(cursor)}>โหลดใหม่</button>}

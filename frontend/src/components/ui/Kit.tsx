@@ -1,21 +1,30 @@
 import { useId, type ReactNode } from 'react'
+import AppIcon from './AppIcon'
 import styles from './Kit.module.css'
 
 export type Tone = 'ok' | 'bad' | 'wait' | 'idle'
 
-// หัวหน้าแบบแถบขาว: ชื่อหน้าซ้าย ข้อมูลประกอบหรือตัวเลือกขวา
+// หัวหน้า: ชื่อหน้าซ้าย ข้อมูลประกอบหรือตัวเลือกขวา
 export function PageHead({ title, id, children }: { title: string; id?: string; children?: ReactNode }) {
   return <header className={styles.head}><h1 id={id}>{title}</h1>{children}</header>
 }
 
-export function Card({ title, children }: { title: string; children: ReactNode }) {
+export function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   const id = useId()
   return (
     <section className={styles.card} aria-labelledby={id}>
-      <h3 id={id}>{title}</h3>
+      {action ? <div className={styles.cardHead}><h3 id={id}>{title}</h3>{action}</div> : <h3 id={id}>{title}</h3>}
       {children}
     </section>
   )
+}
+
+const toneIcons = { ok: 'check', bad: 'alert', wait: 'clock', idle: null } as const
+
+// ป้ายสถานะ: มีไอคอนและข้อความคู่กับสีเสมอ
+export function Tag({ tone, children }: { tone: Tone; children: ReactNode }) {
+  const icon = toneIcons[tone]
+  return <span className={styles.tag} data-tone={tone}>{icon && <AppIcon name={icon} />}{children}</span>
 }
 
 export function Rows({ children }: { children: ReactNode }) {
@@ -28,7 +37,7 @@ export function Row({ title, note, tag, tone = 'idle', action, children }: {
   return (
     <li className={styles.row}>
       <div className={styles.text}><strong>{title}</strong>{note && <span>{note}</span>}</div>
-      {tag && <span className={styles.tag} data-tone={tone}>{tag}</span>}
+      {tag && <Tag tone={tone}>{tag}</Tag>}
       {action}
       {children && <div className={styles.extra}>{children}</div>}
     </li>

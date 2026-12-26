@@ -13,6 +13,7 @@ npm.cmd run dev
 ```
 
 เปิด http://localhost:5173 โดย Backend ต้องตั้ง P32_WEB_ORIGIN=http://localhost:5173
+`dev` และ `start` เริ่มผ่าน `server.mjs` ซึ่งส่งที่อยู่ของผู้ใช้ให้ Backend ใช้จำกัดการเข้าสู่ระบบ เรียก `next dev` หรือ `next start` ตรงๆ จะไม่ยอมเริ่ม ([เหตุผล](../docs/auth.md))
 หากพอร์ตไม่ว่างให้หยุด dev server เดิมก่อน อย่าเปลี่ยนพอร์ตโดยไม่ปรับ Origin ของ Backend
 
 ## ตรวจโค้ดและสร้างเว็บ
@@ -35,7 +36,11 @@ TypeScript ตรวจ source ของแอปและ next.config.ts แบ
 - src/app/page.tsx: route หน้าแรก
 - src/App.tsx: Client Component จัดสถานะบัญชีและประกอบหน้าจอ
 - src/types/auth.ts: User, LoginInput และสถานะ session ที่จำกัดค่าถูกต้อง
-- src/components/auth/: LoginForm, LogoutButton, LoginPage และ SessionStatus
+- src/components/layout/: แถบเมนู พื้นที่ทำงานตามบทบาท และหน้าแรก
+- src/components/ui/: ชิ้นส่วนร่วม เช่น Kit, FileDrop, Steps และ TaskHero
+- src/components/<ชื่องาน>/: หน้าของแต่ละโมดูล เช่น reports, exam-requests, signature, imports และ auth
+- src/assets/fonts/: ฟอนต์ IBM Plex Sans Thai
+- server.mjs: ตัวเริ่มหน้าเว็บของ dev และ start
 - src/api/: ตรวจข้อมูล JSON จาก Express ก่อนคืนผลที่ UI ใช้ได้
 - next.config.ts: ส่ง /api/:path* ไป Express ผ่าน rewrites
 
@@ -44,7 +49,7 @@ Component จัดหน้าไม่วางใน src/pages เพรา�
 
 ## การเชื่อมต่อและความปลอดภัย
 
-Browser เรียก /api ผ่าน origin ของ Frontend; Next ส่งต่อไป http://127.0.0.1:3001 โดยปริยาย
+Browser เรียก /api ผ่าน origin ของ Frontend; Next ส่งต่อไป http://127.0.0.1:3003 โดยปริยาย
 P32_API_ORIGIN เป็นค่าฝั่ง server สำหรับเปลี่ยนปลายทาง Express: ใส่เป็น canonical HTTP(S) origin ไม่มี path/credentials/query
 หากเปลี่ยนค่านี้ให้ restart dev server; สำหรับ production ต้องกำหนดก่อน build และใช้ค่าเดียวกันตอน start
 ห้ามเพิ่ม Route Handler ใต้ app/api ทับเส้นทางที่ส่งต่อให้ Express โดยไม่ทบทวน contract

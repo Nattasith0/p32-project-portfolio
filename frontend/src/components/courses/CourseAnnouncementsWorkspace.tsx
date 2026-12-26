@@ -377,6 +377,7 @@ export default function CourseAnnouncementsWorkspace({ view }: { view: CourseVie
       ) : (
         <PageHead id="course-workspace-title" title={documents ? 'เอกสารรายวิชา' : 'จัดการรายวิชา'}>
           <p>{documents ? 'ประกาศ กำหนดการ เอกสาร และแบบฟอร์ม' : 'ประกาศ กำหนดการ เอกสาร และช่วงรับรายงาน'}</p>
+          {coursePicker}
         </PageHead>
       )}
       <div className={`${styles.workspace} ${courseStyles.courseContent}`}>
@@ -391,7 +392,6 @@ export default function CourseAnnouncementsWorkspace({ view }: { view: CourseVie
         {page && offerings.length === 0 && (
           <p>{managing ? 'ไม่พบรายวิชาที่คุณได้รับมอบหมายให้จัดการในหน้านี้' : 'ไม่พบรายวิชาที่เปิดให้คุณเข้าถึงในหน้านี้'}</p>
         )}
-        {!overview && coursePicker}
         {page && <PageButtons after={after} nextCursor={page.nextCursor} onChange={load} />}
         {selectedOffering && overview && (
           <div className={courseStyles.columns} key={selectedId}>

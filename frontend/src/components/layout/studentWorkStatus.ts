@@ -2,6 +2,7 @@ import type { ContinuationStatus } from '../../api/continuationApi'
 import type { CorrectionPage } from '../../api/examCorrectionApi'
 import type { ExamRequest } from '../../api/examRequestApi'
 import { examResultLabels } from '../../api/examResultApi'
+import type { ReportReceiving } from '../../api/reportReceipt'
 import type { StudentReportHistoryVersion } from '../../api/studentReportApi'
 import type { ReceiptPage } from '../../api/thesisReceiptApi'
 import type { ThesisPage } from '../../api/thesisReviewApi'
@@ -14,7 +15,11 @@ import type { Tone } from '../ui/Kit'
 type Loaded<T> = { value: T } | null
 
 export type StudentSnapshot = {
-  reports: Loaded<{ dueOn: string | null; versions: Pick<StudentReportHistoryVersion, 'status' | 'versionNumber'>[] }>[]
+  reports: Loaded<{
+    dueOn: string | null
+    versions: (Pick<StudentReportHistoryVersion, 'status' | 'versionNumber'> & { advisorFeedback?: string | null })[]
+    receiving?: ReportReceiving
+  }>[]
   continuation: Loaded<{ requests: { status: ContinuationStatus }[] }>
   exam: Loaded<ExamRequest | null>
   corrections?: Loaded<Pick<CorrectionPage, 'versions' | 'window'>>
@@ -105,4 +110,68 @@ export function workStatuses(snapshot: StudentSnapshot, projectId: string): Work
     })),
     row('receipt', 'หลักฐานส่งเล่ม', '/student/exam-requests', afterExam(() => receipt(snapshot.receipts))),
   ]
+}
+
+// closes = เวลาปิดรับจริงของช่วงรับที่เปิดอยู่, due = วันกำหนดส่งที่บันทึกไว้
+export type CurrentTask = {
+  title: string; action: string; quote: string | null; href: string
+  due: { kind: 'closes' | 'due'; at: string } | null
+}
+
+const reportRounds = [1, 2, null, 3] as const
+
+// งานปัจจุบันบนหน้าหลัก: index คือขั้นจาก currentStage ข้อความบอกสิ่งที่นักศึกษาต้องทำหรือกำลังรอใคร
+export function currentTask(index: number, snapshot: StudentSnapshot, projectId: string): CurrentTask {
+  const task = (title: string, action: string, href: string, extra: Partial<CurrentTask> = {}): CurrentTask =>
+    ({ title, action, quote: null, due: null, href, ...extra })
+  const round = reportRounds[index]
+  if (round) {
+    const loaded = snapshot.reports[round - 1]?.value
+    const latest = loaded?.versions[0]
+    const href = `/student/reports?round=${round}&project=${encodeURIComponent(projectId)}`
+    if (latest?.status === 'awaiting_advisor') return task(`รอที่ปรึกษาตรวจรายงานรอบ ${round}`, 'ดูรายงานที่ส่ง', href)
+    const next = loaded?.receiving?.next
+    const due: CurrentTask['due'] = next?.decision === 'window' && next.closesAt ? { kind: 'closes', at: next.closesAt }
+      : loaded?.dueOn ? { kind: 'due', at: loaded.dueOn } : null
+    return latest?.status === 'changes_requested'
+      ? task(`แก้รายงานรอบ ${round} แล้วส่งใหม่`, 'เริ่มแก้ไข', href, { due, quote: latest.advisorFeedback ?? null })
+      : task(`ส่งรายงานรอบ ${round}`, 'เริ่มส่งรายงาน', href, { due })
+  }
+  if (index === 2) {
+    const href = '/student/continuation'
+    const status = snapshot.continuation?.value.requests[0]?.status
+    if (!status) return task('ยื่นคำขอทำโครงงานต่อ', 'เริ่มยื่นคำขอ', href)
+    if (status === 'submitted') return task('รอผลคำขอทำโครงงานต่อ', 'ดูคำขอ', href)
+    return status === 'changes_requested' ? task('แก้คำขอทำโครงงานต่อแล้วยื่นใหม่', 'เริ่มแก้ไข', href)
+      : task('ดูผลคำขอทำโครงงานต่อ', 'ดูผล', href)
+  }
+  const href = '/student/exam-requests'
+  const request = snapshot.exam?.value
+  if (index === 4) {
+    if (!request) return task('ยื่นคำขอสอบ', 'เริ่มยื่นคำขอ', href)
+    if (request.status === 'changes_requested') return task('แก้คำขอสอบแล้วยื่นใหม่', 'เริ่มแก้ไข', href)
+    return request.status === 'ineligible' ? task('ดูผลพิจารณาสิทธิ์สอบ', 'ดูผล', href)
+      : task(`คำขอสอบ${examStatusText(request)}`, 'ติดตามคำขอ', href)
+  }
+  if (index === 5) {
+    if (request?.examResult) return task('ดูผลสอบโครงงาน', 'ดูผลสอบ', href)
+    return request?.schedule ? task('เตรียมสอบโครงงาน', 'ดูกำหนดสอบ', href) : task('รอกำหนดสอบ', 'ติดตามคำขอ', href)
+  }
+  if (index === 6) {
+    const page = snapshot.corrections?.value
+    const latest = page?.versions[0]?.status
+    if (latest === 'pending') return task('รอที่ปรึกษาตรวจฉบับแก้หลังสอบ', 'ดูฉบับที่ส่ง', href)
+    const due: CurrentTask['due'] = page?.window?.dueOn ? { kind: 'due', at: page.window.dueOn } : null
+    return task(latest ? 'แก้ฉบับหลังสอบแล้วส่งใหม่' : 'ส่งฉบับแก้หลังสอบ', 'เริ่มแก้ไข', href, { due })
+  }
+  if (index === 7) {
+    const latest = snapshot.thesis?.value.versions[0]
+    if (!latest) return task('ส่งเล่มให้ที่ปรึกษาตรวจ', 'เริ่มส่งเล่ม', href)
+    return latest.status === 'changes_required' || latest.bindingDecision?.outcome === 'changes_required'
+      ? task('แก้เล่มแล้วส่งใหม่', 'เริ่มแก้ไข', href) : task('รอตรวจเล่ม', 'ติดตามเล่ม', href)
+  }
+  const receipt = snapshot.receipts?.value.submissions[0]?.status
+  if (receipt === 'pending') return task('รอตรวจรับเล่ม', 'ดูหลักฐานที่ส่ง', href)
+  return receipt === 'returned' ? task('แก้หลักฐานส่งเล่มแล้วส่งใหม่', 'เริ่มแก้ไข', href)
+    : task('ส่งหลักฐานเข้าเล่มสมบูรณ์', 'เริ่มส่งหลักฐาน', href)
 }

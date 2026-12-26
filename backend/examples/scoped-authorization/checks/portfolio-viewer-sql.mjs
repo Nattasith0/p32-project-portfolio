@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { addUser, applyMigration, createFixtureDatabase, id } from './support/fixture-database.mjs'
+import { addUser, applyMigration, createFixtureDatabase, grantConsents, id } from './support/fixture-database.mjs'
 
 // PLAN-11/18: สิทธิ์ผู้ชม Portfolio และโปรไฟล์บัญชีในระดับ SQL ใช้บทบาท p32_app จริงและตรวจสิทธิ์ใหม่ทุกครั้ง
 const [ownerA, ownerB, ownerC, viewer, viewerNoStatus, viewerRevoked, plainStudent, admin] = [1, 2, 3, 4, 5, 6, 7, 8].map(id)
@@ -31,6 +31,8 @@ async function draft(who, project, title, { share = false, file = false } = {}) 
     revision += 1
   }
   if (share) {
+    // กติกาความยินยอมมีชุดตรวจของตัวเอง ชุดนี้ถือว่าเจ้าของยินยอมแล้ว
+    await grantConsents(database, who)
     assert.equal(await value('p32.set_portfolio_sharing($1, $2, $3, TRUE, $4)', [who, project, revision, file]), 'saved')
   }
 }

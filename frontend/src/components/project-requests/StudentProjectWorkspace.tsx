@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { listStudentReportProjects, StudentReportApiError, type ReportProject } from '../../api/studentReportApi'
 import styles from '../reports/ReportWorkspace.module.css'
 import { PageHead } from '../ui/Kit'
-import StageRoute from '../layout/StageRoute'
 import { useWorkspaceDraft } from '../layout/workspaceDraftContext'
 
 export default function StudentProjectWorkspace({ title, renderProject, emptyMessage = 'คุณยังไม่มีโครงงานที่ยื่นคำขอได้' }: {
@@ -90,7 +89,6 @@ export default function StudentProjectWorkspace({ title, renderProject, emptyMes
           {projects.length > 1 || cursor
             ? <div><label htmlFor={pickerId} className="visually-hidden">โครงงาน</label>{select}{paging}</div>
             : selectedProject && <p>{projectText(selectedProject)}</p>}
-          {selectedProject && <StageRoute key={selected} projectId={selected} />}
         </PageHead>
       ) : (
         <div className={`${styles.panel} ${styles.projectPicker}`}>

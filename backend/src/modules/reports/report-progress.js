@@ -1,13 +1,8 @@
 import { raw } from 'express'
+import { readText } from '../courses/course-http.js'
 import { isReportPdf, MAX_REPORT_PDF_BYTES, parseReportPdf, sendReportError } from './report-http.js'
 
 const parseMultipart = raw({ type: 'multipart/form-data', limit: MAX_REPORT_PDF_BYTES + 32 * 1024, inflate: false })
-
-function readProgressText(value) {
-  if (typeof value !== 'string' || !value.isWellFormed() || value.includes('\0')) return null
-  const text = value.trim()
-  return text.length && [...text].length <= 2000 ? text : null
-}
 
 function invalidProgress(request, response) {
   return sendReportError(request, response, 400, 'INVALID_REPORT_PROGRESS',
@@ -33,8 +28,8 @@ async function readMultipartReport(request, response, next) {
     return invalidProgress(request, response)
   }
 
-  const progressSummary = readProgressText(form.get('progressSummary'))
-  const nextSteps = readProgressText(form.get('nextSteps'))
+  const progressSummary = readText(form.get('progressSummary'), 2000)
+  const nextSteps = readText(form.get('nextSteps'), 2000)
   const file = form.get('pdf')
   if ([...form.keys()].length !== 3 || !progressSummary || !nextSteps || !(file instanceof File)) {
     return invalidProgress(request, response)

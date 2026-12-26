@@ -42,6 +42,9 @@ const PARSER_ERRORS = new Map([
 ])
 
 function getPublicError(error) {
+    // เส้นทางที่เข้ารหัส % ผิดรูปแบบ Express แจ้งเป็น URIError สถานะ 400
+    if (error instanceof URIError && error.status === 400) return INVALID_REQUEST
+
     const known = error instanceof Error
         ? PARSER_ERRORS.get(error.type)
         : undefined

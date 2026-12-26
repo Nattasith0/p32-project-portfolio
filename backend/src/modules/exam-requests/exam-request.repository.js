@@ -1,3 +1,5 @@
+import { readSigningMaterial } from '../signature/signing-material.js'
+
 const PAGE_SIZE = 20
 
 const readPage = (items) => {
@@ -48,6 +50,21 @@ export function createExamRequestRepository(database) {
       [actor, requestId, outcome, note, signed],
     )
     return result
+  }
+
+  // ข้อมูลสำหรับลงลายเซ็น: แบบขอสอบของคำขอฉบับนี้ รูปลายเซ็นของผู้เรียกเอง ชื่อ และเวลาจากฐานข้อมูล
+  async function getSigningMaterial({ userId, requestId }) {
+    const { rows: [row] } = await database.query('SELECT * FROM p32.get_exam_signing_material($1::uuid, $2::uuid)', [userId, requestId])
+    return readSigningMaterial(row)
+  }
+
+  async function certifyWithSignature({ userId, requestId, comment, pdf, reference, signedAt, signatureVersion }) {
+    const { rows: [{ outcome }] } = await database.query(
+      `SELECT p32.certify_exam_request_with_signature($1::uuid, $2::uuid, $3::text, $4::bytea,
+         $5::uuid, $6::timestamptz, $7::timestamptz) AS outcome`,
+      [userId, requestId, comment, pdf, reference, signedAt, signatureVersion],
+    )
+    return outcome
   }
 
   async function recordSimilarity(actor, requestId, { previous, similarityPercent, outcome, considerer, note, report }) {
@@ -154,6 +171,6 @@ export function createExamRequestRepository(database) {
 
   return {
     list, listForAdvisor, getFile, getSimilarityReport, recordAdvisorReview, recordSimilarity, submit, revise, recordDocuments, recordEligibility, saveSchedule, getAppointment, listAppointments, listAssigned,
-    setResultRecorder, recordExamResult, getAssessment,
+    setResultRecorder, recordExamResult, getAssessment, getSigningMaterial, certifyWithSignature,
   }
 }

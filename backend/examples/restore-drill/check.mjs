@@ -175,6 +175,26 @@ try {
     const avatar = Buffer.concat([Buffer.from('RIFF'), Buffer.from([4, 0, 0, 0]), Buffer.from('WEBP'), randomBytes(2048)])
     await client.query('INSERT INTO p32.user_profiles (user_id, revision, avatar_webp, avatar_version) VALUES ($1, 1, $2, 1)', [user.user_id, avatar])
     await client.query("INSERT INTO p32.internal_student_statuses (user_id, source, status) VALUES ($1, 'fixture', 'verified')", [user.user_id])
+    await client.query("INSERT INTO p32.privacy_acknowledgements (user_id, version, request_id) VALUES ($1, '0.1', $1)", [user.user_id])
+    const signature = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), randomBytes(2048)])
+    await client.query('INSERT INTO p32.signature_images (user_id, image) VALUES ($1, $2)', [user.user_id, signature])
+    await client.query('INSERT INTO p32.report_signatures (reference, evidence_id, signed_by, signed_at) SELECT gen_random_uuid(), evidence_id, $1, now() FROM p32.report_approval_documents LIMIT 1', [user.user_id])
+    await client.query("INSERT INTO p32.exam_signatures (reference, request_id, signed_by, signed_at) SELECT gen_random_uuid(), request_id, $1, now() FROM p32.exam_advisor_reviews WHERE outcome = 'certified' LIMIT 1", [user.user_id])
+    await client.query('INSERT INTO p32.notification_settings (user_id, email_enabled) VALUES ($1, TRUE)', [user.user_id])
+    await client.query("INSERT INTO p32.email_deliveries (user_id, project_id, recipient_role, event_key) SELECT $1, project_id, 'student', 'report:1:1:drill' FROM p32.projects LIMIT 1", [user.user_id])
+    await client.query("INSERT INTO p32.email_deliveries (user_id, project_id, recipient_role, event_key) SELECT $1, project_id, 'examiner', 'exam_schedule:drill:1' FROM p32.projects LIMIT 1", [user.user_id])
+    await client.query("INSERT INTO p32.email_deliveries (user_id, project_id, recipient_role, event_key, channel) SELECT $1, project_id, 'student', 'report:1:1:drill', 'line' FROM p32.projects LIMIT 1", [user.user_id])
+    await client.query('INSERT INTO p32.line_links (user_id, line_user_id) VALUES ($1, $2)', [user.user_id, 'U' + randomBytes(16).toString('hex')])
+    await client.query("INSERT INTO p32.line_link_codes (user_id, code_hash, expires_at) VALUES ($1, $2, now() + INTERVAL '10 minutes')", [user.user_id, randomBytes(32)])
+    await client.query('INSERT INTO p32.email_delivery_attempts (delivery_id, attempt_number) SELECT delivery_id, 1 FROM p32.email_deliveries LIMIT 1')
+    const { rows: [sent] } = await client.query(`INSERT INTO p32.export_batches (course_offering_id, batch_id, pack, checksum, record_count, prepared_by)
+      SELECT course_offering_id, 'P32-IF03-DRILL', '{}', repeat('a', 64), 1, $1 FROM p32.projects LIMIT 1 RETURNING export_id`, [user.user_id])
+    await client.query("INSERT INTO p32.export_records (export_id, project_id, record_version, digest) SELECT $1, project_id, 1, 'drill' FROM p32.projects LIMIT 1", [sent.export_id])
+    await client.query("INSERT INTO p32.export_attempts (export_id, channel, requested_by) VALUES ($1, 'api', $2)", [sent.export_id, user.user_id])
+    await client.query(`WITH key AS (
+        INSERT INTO p32.partner_api_keys (caller_system, interfaces, key_hash, expires_at) VALUES ('P31', '{IF02}', $1, now() + INTERVAL '1 day') RETURNING key_id
+      ) INSERT INTO p32.received_batches (interface_id, source_system, batch_id, academic_year, term_code, digest, checksum, record_count, content, key_id)
+      SELECT 'IF02', 'P31', 'DRILL', 2569, '2', 'drill', repeat('a', 64), 1, '{"rows":[]}', key_id FROM key`, [randomBytes(32)])
   })
   const before = await withDatabase(sourceDb, readManifest)
   for (const column of [
@@ -183,6 +203,7 @@ try {
     'continuation_assessments.evidence_pdf', 'continuation_exceptions.evidence_pdf', 'exam_result_announcements.evidence_pdf',
     'exam_results.assessment_pdf', 'exam_correction_versions.pdf', 'thesis_versions.pdf', 'thesis_receipt_submissions.pdf',
     'portfolio_attachments.pdf', 'course_announcement_images.image_webp', 'user_profiles.avatar_webp',
+    'signature_images.image',
   ]) {
     assert.ok(before.binary[column]?.some(({ bytes }) => bytes > 0), 'Missing fixture file in ' + column)
   }

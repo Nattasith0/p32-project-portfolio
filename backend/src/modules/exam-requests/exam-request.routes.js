@@ -6,6 +6,7 @@ import { createRequireRoles } from '../authorization/authorization.middleware.js
 import { isUuid, readText, sendError } from '../courses/course-http.js'
 import { readReportCursor, sendReportPdf } from '../reports/report-http.js'
 import { createPdfUpload } from '../project-requests/pdf-upload.js'
+import { addSigningRoutes } from '../signature/signing.routes.js'
 
 const files = ['form', 'manuscript', 'supporting']
 const downloadKinds = {
@@ -110,7 +111,7 @@ const parseSubmission = createPdfUpload({
 })
 
 export function createExamRequestRouter({
-  webOrigin, requireSession, authorizationService, sessionService, examRequestRepository, role,
+  webOrigin, requireSession, authorizationService, sessionService, examRequestRepository, role, authService, limitPasswordAttempts,
 }) {
   const router = Router()
   const requireRole = createRequireRoles({ authorizationService, allowedRoles: [role] })
@@ -154,6 +155,17 @@ export function createExamRequestRouter({
         )
         return finishReview(request, response, result)
       })
+    // CFR-07: ทางเลือกแทนการแนบ PDF ที่เซ็นเอง ลงใน ENG.P.03 ซึ่งเป็นไฟล์แบบขอสอบของคำขอ
+    addSigningRoutes(router, {
+      path: '/:requestId', form: 'ENG.P.03', validateTarget: validateRequest, requireMutation: [requireOrigin, requireCsrf],
+      authService, limitPasswordAttempts,
+      readTarget: (request) => ({ userId: request.auth.userId, requestId: request.params.requestId }),
+      getMaterial: examRequestRepository.getSigningMaterial, approve: examRequestRepository.certifyWithSignature,
+      failures: {
+        not_found: [404, 'EXAM_REQUEST_NOT_FOUND', 'ไม่พบโครงงานหรือเอกสารที่เข้าถึงได้'],
+        not_pending: [409, 'EXAM_REVIEW_CONFLICT', 'สถานะคำขอเปลี่ยนแล้ว กรุณาโหลดข้อมูลล่าสุด'],
+      },
+    })
     router.post('/:requestId/return', requireOrigin, requireCsrf, validateRequest, createJsonBodyParser(),
       async (request, response) => {
         const { note: rawNote, ...extra } = request.body ?? {}

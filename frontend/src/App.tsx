@@ -66,7 +66,7 @@ export default function App({ children }: { children: ReactNode }) {
 
   return (
     <div className={isHome ? 'app app--login' : 'app app--signed-out'}>
-      <AppHeader />
+      {!isHome && <AppHeader />}
       <main className={isHome ? 'app-main app-main--login' : 'app-main'}>
         {isHome ? (
           <LoginPage>

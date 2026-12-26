@@ -2,76 +2,87 @@
   min-height: 100dvh;
   color: var(--color-text);
   background: var(--color-background);
-  font-size: 15px;
+  font-size: 1rem;
+  --shell-gutter: clamp(20px, 4.8vw, 65px);
 }
 .shell :focus-visible { outline: 3px solid var(--focus-blue); outline-offset: 3px; }
-/* แถบบนสีกรม: ใช้สีโฟกัสอ่อนให้เห็นบนพื้นเข้ม */
-.header { display: flex; align-items: center; gap: 20px; min-height: 64px; padding: 0 clamp(16px, 2.4vw, 32px); background: var(--color-deep); color: var(--color-on-deep); }
-.header :focus-visible { outline-color: var(--color-logo); }
-.header :global(dialog) :focus-visible { outline-color: var(--focus-blue); }
-.brand { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-logo); font-size: 21px; font-weight: 700; text-decoration: none; }
-.primary { display: flex; align-self: stretch; gap: 4px; margin-right: auto; min-width: 0; overflow-x: auto; }
-.primary a { display: inline-flex; align-items: center; flex-shrink: 0; padding: 3px 12px 0; border-bottom: 3px solid transparent; color: var(--color-on-deep-soft); text-decoration: none; white-space: nowrap; }
-.primary a:hover { color: var(--color-on-deep); }
-.primary a[aria-current] { border-bottom-color: var(--color-accent); color: var(--color-on-deep); font-weight: 700; }
-.guide { min-height: 44px; padding: 8px 4px; border: 0; background: transparent; color: var(--color-on-deep-soft); font-size: 14px; cursor: pointer; }
-.guide:hover { color: var(--color-on-deep); }
-.identity { display: flex; align-items: center; gap: 10px; max-width: 220px; min-height: 44px; overflow-wrap: anywhere; color: inherit; text-decoration: none; border-radius: 8px; }
-.identityText { display: grid; min-width: 0; line-height: 1.35; font-size: 14px; }
-.identityText span { color: var(--color-on-deep-soft); font-size: 12px; }
-a.identity:hover, a.identity[aria-current] { background: rgb(255 255 255 / 10%); }
-.rolePicker { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.rolePicker label { color: var(--color-on-deep-soft); font-size: 13px; white-space: nowrap; }
-.rolePicker select { min-height: 44px; max-width: 220px; padding: 6px 10px; border: 1px solid var(--color-on-deep-soft); border-radius: 8px; background: var(--color-deep); color: var(--color-on-deep); font-size: 14px; font-weight: 700; }
-.notifications > button { border-color: var(--color-on-deep-soft); background: transparent; color: var(--color-on-deep); }
-.notifications > button:hover { background: rgb(255 255 255 / 10%); }
+/* หัวข้อที่โค้ดย้ายโฟกัสไปให้โปรแกรมอ่านจอ ไม่ใช่ตัวควบคุม จึงไม่แสดงกรอบ */
+.shell :is(h1, h2, h3)[tabindex='-1']:focus-visible { outline: none; }
+
+/* แถบบนน้ำเงินสด เส้นใต้สีอำพันบอกหมวดปัจจุบัน และใช้โฟกัสขาวให้เห็นบนพื้นเข้ม */
+.header { position: relative; z-index: 10; display: flex; align-items: center; gap: 16px; min-height: 76px; padding: 0 var(--shell-gutter); background: var(--color-bar); color: var(--color-on-deep); }
+.header :focus-visible { outline-color: var(--color-on-deep); outline-offset: -3px; }
+.header .panel :focus-visible, .header :global(dialog) :focus-visible { outline-color: var(--focus-ink); }
+.brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-right: clamp(8px, 3vw, 44px); color: var(--color-on-deep); font-size: 28px; font-weight: 600; letter-spacing: -.02em; text-decoration: none; }
+.primary { display: flex; align-self: stretch; gap: clamp(2px, 1vw, 14px); margin-right: auto; min-width: 0; }
+.menu { position: relative; display: flex; }
+.tab { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 4px 12px 0; border: 0; border-bottom: 4px solid transparent; background: transparent; color: var(--color-on-deep-soft); font: inherit; font-size: 17px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.tab:hover, .tab[aria-expanded='true'] { background: rgb(255 255 255 / 10%); color: var(--color-on-deep); }
+.tab[aria-current] { border-bottom-color: var(--color-accent); color: var(--color-on-deep); font-weight: 600; }
+.chevron { flex: none; width: 18px; height: 18px; }
+[aria-expanded='true'] > .chevron { transform: rotate(180deg); }
+
+.panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 12; display: grid; gap: 4px; width: max-content; min-width: 240px; max-width: min(340px, calc(100vw - 32px)); padding: 10px; border: 1px solid var(--color-control-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--focus-ink); box-shadow: 0 10px 28px rgb(16 42 80 / 14%); }
+.panel[hidden] { display: none; }
+.panel[data-align='end'] { right: 0; left: auto; }
+
+/* รายการในแผงและในเมนูจอแคบใช้หน้าตาเดียวกัน */
+.panel :is(a, button), .mobileNavigation :is(a, button) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--focus-ink); font: inherit; font-weight: 500; text-align: start; text-decoration: none; }
+.panel :is(a, button):hover, .mobileNavigation :is(a, button):hover { background: var(--color-idle-soft); }
+.panel a[aria-current], .mobileNavigation a[aria-current] { background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; }
+.panel svg, .mobileNavigation svg { flex: none; width: 21px; height: 21px; }
+.accountName { display: grid; margin: 0; padding: 6px 12px 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.accountName span { color: var(--color-muted); }
+.accountButton { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 10px 4px 6px; border: 0; border-radius: var(--radius-button); background: transparent; color: var(--color-on-deep); font: inherit; font-size: 17px; font-weight: 500; white-space: nowrap; }
+.accountButton:is(:hover, [aria-expanded='true'], [aria-current]) { background: rgb(255 255 255 / 12%); }
+.logout { position: relative; }
+.logout > svg { position: absolute; top: 14px; left: 12px; pointer-events: none; }
+.logout :global(.logout-actions) { gap: 0; margin: 0; }
+.shell .logout :global(.logout-actions button) { justify-self: stretch; padding: 8px 12px 8px 45px; border: 0; border-radius: 8px; background: transparent; color: var(--focus-ink); }
+.shell .logout :global(.logout-actions button):hover { background: var(--color-idle-soft); }
+.logout :global(.logout-actions p) { padding: 0 12px; }
+.notifications > button { border-color: transparent; border-radius: 50%; background: transparent; color: var(--color-on-deep); }
+.notifications > button:hover { background: rgb(255 255 255 / 12%); }
 .notifications :global(dialog) { color: var(--color-text); }
-.header .logout :global(.logout-actions) { margin: 0; gap: 0; }
-.header .logout :global(.logout-actions button) { padding-block: 6px; white-space: nowrap; border-color: var(--color-on-deep-soft); background: transparent; color: var(--color-on-deep); font-size: 14px; }
-.header .logout :global(.logout-actions p) { color: var(--color-on-deep); font-size: 12px; }
-.navigation { display: flex; gap: 4px; padding: 0 clamp(16px, 2.4vw, 32px); overflow-x: auto; border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
-.navigation a { display: inline-flex; align-items: center; flex-shrink: 0; min-height: 46px; padding: 3px 14px 0; border-bottom: 3px solid transparent; color: var(--color-muted); font-size: 14px; text-decoration: none; white-space: nowrap; }
-.navigation a:hover { color: var(--color-primary); background: var(--color-primary-soft); }
-.navigation [aria-current] { border-bottom-color: var(--focus-blue); color: var(--focus-blue); font-weight: 700; }
-.main { max-width: 1600px; margin: auto; padding: 28px clamp(16px, 2.4vw, 32px) 48px; min-width: 0; }
+
+.main { max-width: 1366px; margin: auto; padding: 32px var(--shell-gutter) 56px; min-width: 0; }
 /* เนื้อหาหน้าใหม่ค่อย ๆ ปรากฏ ส่วนหัวและเมนูอยู่กับที่ ผู้ที่ตั้งค่าลดการเคลื่อนไหวถูกย่อโดยกฎใน index.css
    ไม่ใช้ fill-mode ค้าง จึงไม่เหลือ transform หลังจบ */
 .page { animation: page-enter 240ms cubic-bezier(.2, .7, .2, 1); }
 @keyframes page-enter { from { opacity: 0; transform: translateY(10px); } }
 .main :global(.page-header) { margin-bottom: 20px; }
-.main :global(.page-header h1) { font-size: 24px; color: var(--focus-ink); margin-top: 0; }
-.main :global(.page-header p) { color: var(--color-muted); max-width: 72ch; }
-.main :global(.welcome-card) { border-radius: var(--radius-card); padding: var(--space-card); }
+.main :global(.page-header h1) { margin-top: 0; color: var(--focus-ink); font-size: 34px; letter-spacing: -.01em; }
+.main :global(.page-header p) { max-width: 72ch; color: var(--color-muted); }
+.main :global(.welcome-card) { padding: var(--space-card); border-radius: var(--radius-card); }
 .skipLink { position: fixed; top: 8px; left: 8px; z-index: 20; padding: 8px 16px; transform: translateY(-200%); background: var(--color-surface); }
 .skipLink:focus { transform: none; }
+
 .menuButton { display: none; }
-.dialog { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); border: 1px solid var(--color-border); border-radius: 12px; padding: 24px; color: var(--focus-ink); }
-.dialog::backdrop { background: rgb(13 27 51 / 60%); }
+.dialog { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 24px; border: 0; border-radius: var(--radius-card); color: var(--focus-ink); }
+.dialog::backdrop { background: rgb(16 42 80 / 55%); }
 .dialogHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.dialogHeading h2 { font-size: 20px; }
-.dialogHeading button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 8px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--focus-blue); cursor: pointer; }
-.mobileProfile { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 12px 0 6px; padding: 6px 10px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--focus-ink); text-decoration: none; }
-.mobileProfile[aria-current] { background: var(--focus-blue-pale); }
-.mobileProfileText { display: grid; min-width: 0; overflow-wrap: anywhere; }
-.mobileProfileText span { color: var(--color-muted); font-size: 12px; }
-.mobileNavigation { display: grid; gap: 6px; }
-.mobileNavigation a, .mobileNavigation button { min-height: 44px; padding: 10px; border: 0; border-radius: 6px; background: var(--color-surface); color: var(--focus-ink); text-align: left; text-decoration: none; cursor: pointer; }
-.mobileNavigation [aria-current] { background: var(--focus-blue-pale); color: var(--focus-blue); font-weight: 700; }
-@media (max-width: 1279px) { .identity .identityText, .rolePicker label { display: none; } .header { gap: 12px; } }
-@media (min-width: 900px) and (max-width: 1099px) {
-  .header { gap: 8px; padding-inline: 14px; }
-  .primary { gap: 0; }
-  .primary a { padding-inline: 8px; font-size: 14px; }
-  .rolePicker select { max-width: 164px; padding-inline: 6px; font-size: 13px; }
-  .header .logout :global(.logout-actions button) { padding-inline: 10px; font-size: 13px; }
+.dialogHeading h2 { margin: 0; font-size: 22px; }
+.dialogHeading button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 8px; border: 0; border-radius: var(--radius-button); background: transparent; color: var(--focus-ink); }
+.dialogHeading button:hover { background: var(--color-idle-soft); }
+.mobileNavigation, .mobileGroup { display: grid; gap: 4px; }
+.mobileGroup + .mobileGroup { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--color-border); }
+.mobileGroup h3 { margin: 0; padding: 4px 12px; color: var(--color-muted); font-size: 1rem; font-weight: 500; }
+.roles { display: grid; gap: 6px; margin-top: 12px; }
+.roles button { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 10px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--focus-ink); font: inherit; font-weight: 500; text-align: start; }
+.roles button:hover { border-color: var(--color-control-border); }
+.roles button[aria-pressed='true'] { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; }
+
+@media (min-width: 900px) and (max-width: 1179px) {
+  .header { gap: 8px; }
+  .brand { margin-right: 4px; font-size: 24px; }
+  .tab { padding-inline: 8px; font-size: 1rem; }
+  .accountButton { font-size: 1rem; }
 }
 @media (max-width: 899px) {
-  .header { gap: 10px; min-height: 64px; padding: 8px 16px; }
-  .primary, .guide, .logout, .identity { display: none; }
-  .rolePicker { flex: 1; min-width: 0; margin-left: auto; justify-content: flex-end; }
-  .rolePicker select { width: 100%; max-width: 205px; padding: 6px 8px; font-size: 13px; }
-  .navigation { padding: 0 8px; }
-  .menuButton { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 8px; border: 1px solid var(--color-on-deep-soft); border-radius: 8px; background: transparent; color: var(--color-on-deep); cursor: pointer; }
-  .main { padding: 20px 16px; }
-  .main :global(.page-header h1) { font-size: 22px; }
+  .header { gap: 8px; min-height: 64px; padding-block: 8px; }
+  .brand { margin-right: auto; font-size: 24px; }
+  .primary, .account { display: none; }
+  .menuButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 8px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-on-deep); font-weight: 500; }
+  .main { padding-block: 22px 40px; }
+  .main :global(.page-header h1) { font-size: 27px; }
 }

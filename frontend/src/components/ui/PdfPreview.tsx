@@ -1,20 +1,16 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import styles from './Kit.module.css'
 
 // อ่าน PDF ในหน้าเดียวกับฟอร์มตรวจ ใช้ที่อยู่และการตรวจสิทธิ์เดียวกับลิงก์ดาวน์โหลด ไฟล์อยู่ในหน่วยความจำของหน้าเท่านั้น
-export default function PdfPreview({ url, title }: { url: string; title: string }) {
+// auto: เปิดเอกสารทันทีเมื่อหน้านั้นมีไว้อ่านเอกสารโดยตรง
+export default function PdfPreview({ url, title, auto = false }: { url: string; title: string; auto?: boolean }) {
   const [file, setFile] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const request = useRef<AbortController | null>(null)
   const objectUrl = useRef('')
-
-  useEffect(() => () => {
-    request.current?.abort()
-    if (objectUrl.current) URL.revokeObjectURL(objectUrl.current)
-  }, [])
 
   async function open() {
     if (request.current) return
@@ -41,12 +37,23 @@ export default function PdfPreview({ url, title }: { url: string; title: string 
     }
   }
 
+  const openOnce = useEffectEvent(() => { if (auto) void open() })
+  useEffect(() => {
+    openOnce()
+    return () => {
+      request.current?.abort()
+      request.current = null
+      if (objectUrl.current) URL.revokeObjectURL(objectUrl.current)
+      objectUrl.current = ''
+    }
+  }, [])
+
   return (
     <section className={styles.preview} aria-label={title} aria-busy={busy}>
       {file ? (
         <>
-          <iframe title={title} src={file} referrerPolicy="no-referrer" />
-          <a href={file} target="_blank" rel="noopener noreferrer">เปิดในแท็บใหม่</a>
+          <iframe title={title} src={file + '#navpanes=0&view=FitH'} referrerPolicy="no-referrer" />
+          <a data-button href={file} target="_blank" rel="noopener noreferrer">เปิดในแท็บใหม่</a>
         </>
       ) : (
         <button type="button" onClick={open} disabled={busy}>{busy ? 'กำลังเปิดเอกสาร…' : 'อ่านเอกสารในหน้านี้'}</button>

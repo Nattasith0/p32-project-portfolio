@@ -2,59 +2,11 @@
   min-height: 100vh;
 }
 
-.app-header {
-  color: var(--color-text);
-  background-color: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.app-header__content {
-  max-width: 1440px;
-  margin: 0 auto;
-  min-height: 68px;
-  padding: 10px clamp(16px, 3vw, 32px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.app-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.app-brand__logo {
-  display: grid;
-  flex-shrink: 0;
-  min-height: 44px;
-  place-items: center;
-}
-
-.app-brand__logo img {
-  object-fit: contain;
-}
-
-.app-brand__wordmark {
-  display: grid;
-  font-size: 0.875rem;
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.app-brand__wordmark strong {
-  color: var(--color-gold);
-  font-size: 1.6rem;
-}
-
-.app-header__programme {
-  font-size: 16px;
-}
+/* แถบบนของหน้าด้านในตอนยังไม่เข้าสู่ระบบ สีและระยะเดียวกับพื้นที่ทำงาน */
+.app-header { display: flex; align-items: center; min-height: 76px; padding: 0 clamp(20px, 4.8vw, 65px); background: var(--color-bar); }
+.app-header :focus-visible { outline: 3px solid var(--color-on-deep); }
+.app-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--focus-ink); font-size: 28px; font-weight: 600; text-decoration: none; }
+.app-header .app-brand { color: var(--color-on-deep); }
 
 .app-main {
   max-width: 1440px;
@@ -65,14 +17,14 @@
 .welcome-card {
   padding: 32px;
   background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
 }
 
 .welcome-card__eyebrow {
   margin: 0 0 12px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 600;
   letter-spacing: 1px;
 }
 
@@ -94,7 +46,7 @@
 
 .page-header h1 {
   margin: 0;
-  color: var(--color-navy);
+  color: var(--focus-ink);
   font-size: clamp(1.6rem, 3vw, 2rem);
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -105,11 +57,7 @@
   color: var(--color-muted);
 }
 
-.app--login {
-  min-height: 100svh;
-  display: grid;
-  grid-template-rows: auto 1fr;
-}
+.app--login { display: grid; min-height: 100svh; }
 
 .app-main--login {
   display: grid;
@@ -118,25 +66,5 @@
   padding: 0;
 }
 
-@media (max-width: 560px) {
-  .app-header__content {
-    padding: 8px 16px;
-    gap: 8px 16px;
-  }
-
-  .app-header__programme {
-    margin: 0;
-    font-size: 12px;
-  }
-
-}
-
-.app-brand__logo { padding: 4px 8px; border-radius: 8px; background: var(--color-primary); }
-
-/* เปิดหน้าด้านในโดยยังไม่เข้าสู่ระบบ: แถบกรมและระยะเดียวกับพื้นที่ทำงาน */
-.app--signed-out .app-header { border-bottom: 0; background: var(--color-deep); color: var(--color-on-deep); }
-.app--signed-out .app-header__content { max-width: none; }
-.app--signed-out .app-brand, .app--signed-out .app-brand__wordmark strong { color: var(--color-on-deep); }
-.app--signed-out .app-header :focus-visible { outline: 3px solid var(--color-logo); }
-.app--signed-out .app-main { max-width: none; padding: 28px clamp(16px, 2.4vw, 32px); }
-@media (max-width: 899px) { .app--signed-out .app-main { padding: 20px 16px; } }
+.app--signed-out .app-main { max-width: none; padding: 32px clamp(20px, 4.8vw, 65px); }
+@media (max-width: 899px) { .app-header { min-height: 64px; } }

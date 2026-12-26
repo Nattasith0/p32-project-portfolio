@@ -15,8 +15,8 @@ import ReportReceiptDetails from '../reports/ReportReceiptDetails'
 import styles from '../reports/ReportWorkspace.module.css'
 import fields from '../continuation/ContinuationWorkspace.module.css'
 import { PageHead } from '../ui/Kit'
+import { documentStatusLabel, MISSING } from './documentStatus'
 
-const MISSING = 'ยังไม่มีข้อมูล'
 const dateTime = new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' })
 
 const areaRoles = { student: 'student', advisor: 'advisor', 'course-manager': 'course_manager', examiner: 'examiner' } as const
@@ -33,18 +33,6 @@ const typeLabels: Record<DocumentType, string> = {
   assessment: 'ผลประเมินการทำโครงงานต่อ', announcement: 'หลักฐานวันประกาศผลสอบ',
   appointment: 'หลักฐานแต่งตั้งกรรมการ', correction: 'ฉบับแก้ไขหลังสอบ', thesis: 'เล่มโครงงาน',
   receipt: 'หลักฐานเข้าเล่มและส่งเล่ม',
-}
-const statusLabels: Record<DocumentType, Record<string, string>> = {
-  report: { awaiting_advisor: 'รอที่ปรึกษาตรวจ', changes_requested: 'ที่ปรึกษาส่งกลับให้แก้ไข', advisor_approved: 'ที่ปรึกษารับรองแล้ว' },
-  continuation: { submitted: 'รอบันทึกผล', approved: 'อนุมัติให้ทำโครงงานต่อ', changes_requested: 'ส่งกลับให้แก้ไข', withdrawal_recommended: 'แนะนำให้ถอนรายวิชา (W)' },
-  exam: { submitted: 'รอที่ปรึกษารับรอง', advisor_certified: 'ที่ปรึกษารับรองแล้ว รอตรวจเอกสาร', documents_complete: 'เอกสารครบ', changes_requested: 'ส่งกลับให้แก้ไข', eligible: 'มีสิทธิ์สอบ', ineligible: 'ไม่มีสิทธิ์สอบ' },
-  similarity: { acceptable: 'พิจารณาแล้วยอมรับได้', revision_required: 'พิจารณาให้กลับแก้ไข' },
-  assessment: { meets_normal: 'เข้าเกณฑ์ปกติ', below_normal: 'ไม่เข้าเกณฑ์ปกติ' },
-  announcement: { current: 'บันทึกปัจจุบัน', superseded: 'ถูกบันทึกใหม่แทนแล้ว' },
-  appointment: { current: 'ฉบับปัจจุบัน', superseded: 'ถูกแทนที่แล้ว' },
-  correction: { pending: 'รอตรวจ', accepted: 'ผ่านการตรวจ', changes_required: 'ส่งกลับให้แก้ไข' },
-  thesis: { pending: 'รอที่ปรึกษาตรวจ', endorsed: 'ที่ปรึกษารับรองแล้ว', changes_required: 'ที่ปรึกษาส่งกลับให้แก้ไข' },
-  receipt: { pending: 'รอผู้ดูแลรายวิชาตรวจรับ', accepted: 'ตรวจรับแล้ว', returned: 'ส่งกลับแก้หลักฐาน' },
 }
 const fileLabels: Record<string, string> = {
   original: 'ต้นฉบับ', signed: 'ฉบับรับรอง', form: 'แบบคำขอ', manuscript: 'ร่างปริญญานิพนธ์', supporting: 'เอกสารประกอบ',
@@ -137,7 +125,7 @@ function DocumentCard({ area, document, onAccessLost }: { area: DocumentArea; do
       {document.exception && <Actor label={`ข้อยกเว้น (${exceptionLabels[document.exception.outcome] ?? MISSING})`} actor={document.exception} />}
       {document.binding && <Actor label={`ผลเข้าเล่ม (${bindingLabels[document.binding.outcome] ?? MISSING})`} actor={document.binding} />}
       </div>
-      <span className={styles.statusTag}>{statusLabels[document.type][document.status] ?? MISSING}</span>
+      <span className={styles.statusTag}>{documentStatusLabel(document)}</span>
       <div className={fields.files}>
         {document.files.map((file) => file.bytes === null
           ? <small key={file.kind} className={fields.fileNote}>ยังไม่มี{fileLabels[file.kind]}</small>

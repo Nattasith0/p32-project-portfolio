@@ -18,7 +18,7 @@ export type PortfolioProject = {
 export type PortfolioPage = { projects: PortfolioProject[]; nextCursor: string | null }
 
 export class PortfolioError extends Error {
-  constructor(readonly status: number, message = '') { super(message) }
+  constructor(readonly status: number, message = '', readonly code = '') { super(message) }
 }
 
 export function portfolioErrorMessage(error: unknown) {
@@ -117,5 +117,10 @@ async function writeDraft(path: string, body: PortfolioDraftInput | { revision: 
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
     body: JSON.stringify(body),
   })
+  if (response.status === 403) {
+    // การขาดความยินยอมไม่ใช่การเสียสิทธิ์ในโครงงาน หน้าแก้ไขต้องไม่ถูกล้าง
+    const refusal = await response.json().catch(() => null) as { code?: unknown; message?: unknown } | null
+    if (refusal?.code === 'CONSENT_REQUIRED') throw new PortfolioError(403, typeof refusal.message === 'string' ? refusal.message : '', 'CONSENT_REQUIRED')
+  }
   if (response.status !== 204) throw new PortfolioError(response.status)
 }

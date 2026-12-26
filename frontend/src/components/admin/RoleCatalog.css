@@ -5,7 +5,7 @@
   gap: 8px;
   margin-bottom: 20px;
   color: var(--color-muted);
-  font-size: 14px;
+  font-size: 1rem;
 }
 
 .role-catalog-page__navigation a {
@@ -19,9 +19,9 @@
 .role-catalog {
   padding: 32px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid transparent;
   border-top: 4px solid var(--color-gold);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
 }
 
 .role-catalog__header {
@@ -35,13 +35,13 @@
 .role-catalog__eyebrow {
   margin: 0 0 8px;
   color: var(--color-gold-ink);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .role-catalog h1 {
   margin: 0;
-  color: var(--color-navy);
+  color: var(--focus-ink);
   font-size: clamp(24px, 3vw, 32px);
   line-height: 1.5;
 }
@@ -57,7 +57,7 @@
   color: var(--color-surface);
   background: var(--color-navy);
   border: 1px solid var(--color-navy);
-  border-radius: 8px;
+  border-radius: var(--radius-button);
   font-weight: 600;
   cursor: pointer;
 }
@@ -83,8 +83,8 @@
   margin: 0;
   padding: 24px;
   background: var(--color-background);
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
 }
 
 .role-catalog__message h2 {
@@ -108,7 +108,7 @@
 .role-catalog__reference {
   overflow-wrap: anywhere;
   color: var(--color-muted);
-  font-size: 14px;
+  font-size: 1rem;
 }
 
 .role-catalog__count {
@@ -132,7 +132,7 @@
 .role-catalog__table th {
   background: var(--color-background);
   color: var(--color-navy);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .role-catalog__table th:first-child,
@@ -167,7 +167,7 @@
 
 /* บัญชีและบทบาท: ค้นหาบัญชีและรายการบทบาทแยกเป็นการ์ด */
 .role-catalog:has(> .role-catalog__card) { display: grid; gap: 16px; padding: 0; border: 0; background: transparent; }
-.role-catalog__card, .role-catalog > .admin-user-lookup { min-width: 0; margin: 0; padding: var(--space-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); }
+.role-catalog__card, .role-catalog > .admin-user-lookup { min-width: 0; margin: 0; padding: var(--space-card); border: 1px solid transparent; border-radius: var(--radius-card); background: var(--color-surface); }
 .role-catalog__card .role-catalog__description { margin-block: 8px 16px; }
 @media (min-width: 900px) {
   .admin-user-lookup__columns { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }

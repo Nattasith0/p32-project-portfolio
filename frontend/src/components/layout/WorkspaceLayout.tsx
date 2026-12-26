@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { getWorkspaceAccess, WorkspaceAccessError, type WorkspaceAccess, type WorkspaceRole } from '../../api/reportMenuApi'
 import type { User } from '../../types/auth'
 import { AccountContext, type AccountChange } from '../account/accountContext'
 import LogoutButton from '../auth/LogoutButton'
+import PrivacyGate from '../privacy/PrivacyGate'
 import ReportNotifications from '../reports/ReportNotifications'
 import WorkspaceGuide, { type GuideView } from './WorkspaceGuide'
 import { WorkspaceAccessContext } from './workspaceAccessContext'
@@ -24,6 +25,9 @@ export default function WorkspaceLayout({ user, pathname, onLogout, onUserChange
   const [attempt, setAttempt] = useState(0)
   const [preferredRole, setPreferredRole] = useState<WorkspaceRole | null>(null)
   const [guideView, setGuideView] = useState<GuideView | null>(null)
+  // คู่มือเปิดเองได้หลังรับทราบประกาศแล้ว ไม่ให้ซ้อนทับป๊อปอัปความเป็นส่วนตัว
+  const [privacySettled, setPrivacySettled] = useState(false)
+  const settlePrivacy = useCallback(() => setPrivacySettled(true), [])
   const previousPath = useRef(pathname)
 
   useEffect(() => {
@@ -68,7 +72,8 @@ export default function WorkspaceLayout({ user, pathname, onLogout, onUserChange
         <FocusWorkspaceShell user={user} access={access} activeRole={activeRole} pathname={pathname}
           onRoleChange={setPreferredRole} onOpenGuide={() => setGuideView('manual')}
           logout={<LogoutButton onSuccess={onLogout} />} notifications={hasReports ? <ReportNotifications /> : null}>
-          <WorkspaceGuide userId={user.userId} access={access} isHome={pathname === '/'} view={guideView} onViewChange={setGuideView} />
+          <PrivacyGate onSettled={settlePrivacy} onLogout={onLogout} />
+          <WorkspaceGuide userId={user.userId} access={access} isHome={privacySettled && pathname === '/'} view={guideView} onViewChange={setGuideView} />
           {!access && state.status !== 'error' && <p role="status">กำลังโหลดพื้นที่ทำงาน…</p>}
           {state.status === 'error' && (state.expired
             ? <div className="workspace-notice"><p role="alert">เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง</p><a href="/">เข้าสู่ระบบอีกครั้ง</a></div>

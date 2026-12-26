@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
 import { focusLinks, focusMenuItems, workspaceDestination, workspaceRoleForPath, navigationGroups } from '../src/components/layout/focusNavigation.ts'
 
 const access = { roles: ['student', 'advisor', 'course_manager', 'examiner', 'system_admin'], items: ['student-report', 'advisor-review', 'course-manager-review', 'document-history', 'course-announcements', 'assigned-exams', 'mock-import-preview'] }
@@ -69,4 +70,13 @@ test('hub navigation keeps admin pages as top tabs and marks shared portfolio de
   const viewer = navigationGroups(focusLinks({ roles: ['portfolio_viewer'], items: ['portfolio-viewer'] }, 'portfolio_viewer'), '/portfolio/shared/11111111-1111-4111-8111-111111111111')
   assert.equal(viewer.find((group) => group.active).label, 'Portfolio')
   assert.deepEqual(navigationGroups([], '/profile').map((group) => [group.label, group.active]), [['งานของฉัน', false]])
+})
+
+test('every workspace link opens a page that exists in the source tree', () => {
+  const source = ['workspaceNavigation.ts', 'focusNavigation.ts']
+    .map((name) => readFileSync(new URL('../src/components/layout/' + name, import.meta.url), 'utf8')).join('')
+  const paths = [...new Set([...source.matchAll(/href: '(\/[^']*)'/g)].map((match) => match[1]))]
+  assert.ok(paths.includes('/admin/logs') && paths.length > 20)
+  // CI มีเฉพาะไฟล์ใน Git จึงจับหน้าที่ถูก .gitignore ข้ามไปได้
+  for (const path of paths) assert.ok(existsSync(new URL(`../src/app${path === '/' ? '' : path}/page.tsx`, import.meta.url)), path)
 })

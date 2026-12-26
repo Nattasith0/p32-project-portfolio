@@ -93,3 +93,10 @@ test('counts Unicode code points and keeps login separate from password setup', 
         'x'
     )
 })
+
+test('rejects a username with a NUL character, which PostgreSQL cannot store', () => {
+    assert.equal(parseLoginInput({
+        ...validInput,
+        username: 'demo\0user',
+    }), null)
+})

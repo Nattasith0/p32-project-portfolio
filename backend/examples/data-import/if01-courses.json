@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "interface_id": "IF01",
+  "source_system": "P1P2",
+  "target_system": "P32",
+  "batch_id": "DEMO-IF01-101",
+  "exported_at": "2026-12-25T09:00:00+07:00",
+  "period": {
+    "academic_year_id": "AY2569",
+    "term_id": "2"
+  },
+  "records": [
+    {
+      "source_record_id": "DEMO-C001",
+      "source_record_version": 1,
+      "data": {
+        "programme_id": "DEMO-SE",
+        "reference_version": "1",
+        "academic_year_id": "AY2569",
+        "course_offering_id": "DEMO-OFF-212",
+        "course_code": "ENGSE212"
+      }
+    },
+    {
+      "source_record_id": "DEMO-C002",
+      "source_record_version": 1,
+      "data": {
+        "programme_id": "DEMO-SE",
+        "reference_version": "1",
+        "academic_year_id": "AY2569",
+        "course_offering_id": "DEMO-OFF-601",
+        "course_code": "ENGSE601"
+      }
+    }
+  ],
+  "attachments": []
+}

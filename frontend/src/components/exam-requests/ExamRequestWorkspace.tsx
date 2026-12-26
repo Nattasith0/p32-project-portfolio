@@ -7,6 +7,7 @@ import {
 } from '../../api/examRequestApi'
 import { reloadThroughNextPage } from '../../api/requestPages'
 import { examDateTime as dateTime, examErrorMessage as errorMessage } from './examMessages'
+import SessionExpiredLink from '../auth/SessionExpiredLink'
 import ExamAdvisorForms from './ExamAdvisorForms'
 import ExamFileButtons from './ExamFileButtons'
 import ExamReviewForm from './ExamReviewForm'
@@ -22,6 +23,8 @@ import styles from '../reports/ReportWorkspace.module.css'
 import fields from '../continuation/ContinuationWorkspace.module.css'
 import focus from './ExamRequestWorkspace.module.css'
 import ExamDocumentReader from './ExamDocumentReader'
+import AppIcon from '../ui/AppIcon'
+import Steps from '../ui/Steps'
 import FileDrop from '../ui/FileDrop'
 import { Card, Row, Rows } from '../ui/Kit'
 import { useWorkspaceDraft } from '../layout/workspaceDraftContext'
@@ -89,6 +92,7 @@ function ExamForm({ projectId, previous, onSubmitted }: {
         ))}
         <small id={id + '-hint'}>PDF แยกประเภท ไม่เกิน 5 MiB ต่อไฟล์ คำขอจะรอที่ปรึกษารับรองก่อนส่งผู้ดูแลรายวิชา</small>
         {error && <p role="alert" className={styles.error}>{error}</p>}
+        <SessionExpiredLink message={error} />
         <button type="submit" className={styles.primaryButton} disabled={busy}>{busy ? 'กำลังส่ง…' : previous ? 'ส่งฉบับแก้ไข' : 'ยื่นคำขอสอบ'}</button>
       </form>
     </section>
@@ -233,11 +237,16 @@ function ManagerActions({ item, latest, onSaved }: { item: ExamRequest; latest: 
   )
 }
 
+const examSteps = ['ยื่นคำขอ', 'ที่ปรึกษารับรอง', 'ตรวจเอกสาร', 'สิทธิ์สอบ', 'กำหนดสอบ']
+const statusIcons = { ok: 'check', bad: 'alert', wait: 'clock' } as const
+const statusTone = (item: ExamRequest) => item.status === 'eligible' ? 'ok'
+  : item.status === 'changes_requested' || item.status === 'ineligible' ? 'bad' : 'wait'
+
 type DetailTab = 'documents' | 'review' | 'history'
 
 function ExamDetail({ area, item, latest, history, onSelect, onSaved }: {
   area: ExamArea; item: ExamRequest; latest: boolean; history: ExamRequest[]
-  onSelect: (item: ExamRequest) => void; onSaved: () => void
+  onSelect: (item: ExamRequest) => void; onSaved: (notice?: string) => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [])
@@ -289,19 +298,16 @@ function ExamDetail({ area, item, latest, history, onSelect, onSaved }: {
       {student ? (
         <header className={focus.studentHeading}>
           <h2 ref={heading} tabIndex={-1}>{item.title}</h2>
-          <p>ฉบับ {item.versionNumber}{latest ? ' · ล่าสุด' : ' · ฉบับก่อนหน้า'} · {statusText(item)} · ยื่น <Time value={item.submittedAt} />{item.submittedByName && ` · ${item.submittedByName}`}</p>
+          <p>ฉบับ {item.versionNumber}{latest ? ' · ล่าสุด' : ' · ฉบับก่อนหน้า'} · ยื่น <Time value={item.submittedAt} />{item.submittedByName && ` · ${item.submittedByName}`}</p>
         </header>
       ) : <>
       <header className={focus.selectionHeading}>
         <div><span className={focus.badge}>{item.groupLabel} · ฉบับ {item.versionNumber}{latest ? ' · ล่าสุด' : ' · ฉบับก่อนหน้า'}</span><h2 ref={heading} tabIndex={-1}>{item.title}</h2><p>{item.courseCode} · เทอม {item.termCode}/{item.academicYear} · ยื่น <Time value={item.submittedAt} /></p>{item.submittedByName && <p>ผู้ยื่น: {item.submittedByName}</p>}</div>
         <span className={focus.badge}>{statusText(item)}</span>
       </header>
-      <ol className={focus.stepper} aria-label="ขั้นตอนคำขอสอบ">
-        {['ยื่นคำขอ', 'ที่ปรึกษารับรอง', 'ตรวจเอกสาร', 'สิทธิ์สอบ', 'กำหนดสอบ'].map((label, i) => (
-          <li key={label} aria-current={progress === i + 1 ? 'step' : undefined} data-complete={progress > i + 1}><span>{i + 1}</span>{label}</li>
-        ))}
-      </ol>
       </>}
+      {student && <p className={styles.sent} data-tone={statusTone(item)}><AppIcon name={statusIcons[statusTone(item)]} />{statusText(item)}</p>}
+      <div className={focus.stepper}><Steps label="ขั้นตอนคำขอสอบ" steps={examSteps.map((label, i) => ({ label, state: progress > i + 1 ? 'done' : progress === i + 1 ? 'now' : 'todo' }))} /></div>
       {tabbed ? <div className={focus.tabs} role="tablist" aria-label="ส่วนของคำขอสอบ">
         {tabs.map(([key, label], index) => <button key={key} type="button" role="tab" id={`${id}-${key}-tab`} aria-controls={`${id}-${key}`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1}
           onClick={() => setTab(key)} onKeyDown={(event) => {
@@ -310,7 +316,7 @@ function ExamDetail({ area, item, latest, history, onSelect, onSaved }: {
             const next = event.key === 'Home' ? 0 : event.key === 'End' ? 2 : (index + (event.key === 'ArrowRight' ? 1 : 2)) % 3
             setTab(tabs[next][0]); document.getElementById(`${id}-${tabs[next][0]}-tab`)?.focus()
           }}>{label}</button>)}
-      </div> : <div className={focus.toolbar}>
+      </div> : <div className={focus.tabs} role="group" aria-label="ส่วนของคำขอสอบ">
         <button type="button" aria-pressed={tab !== 'history'} onClick={() => setTab('documents')}>เอกสารและผลพิจารณา</button>
         <button type="button" aria-pressed={tab === 'history'} onClick={() => setTab('history')}>{student ? 'ประวัติทุกฉบับ' : 'ประวัติทุกฉบับที่โหลดแล้ว'}</button>
       </div>}
@@ -405,7 +411,7 @@ function ExamRequests({ area, projectId, view = 'pending', forms }: { area: Exam
     return () => { controller.abort(); pending.current?.abort(); pending.current = null }
   }, [loadPage, refresh])
 
-  function reload(saved = false) {
+  function reload(saved = false, notice?: string) {
     if (!saved && !confirmDiscard()) return
     clear()
     if (saved && area === 'advisor') { setShowQueue(true); setSelectedId(null) }
@@ -414,7 +420,7 @@ function ExamRequests({ area, projectId, view = 'pending', forms }: { area: Exam
     setBusy(true)
     showError(null)
     setPage(null)
-    setMessage(saved ? (area === 'student' ? 'ส่งคำขอสอบแล้ว' : 'บันทึกผลแล้ว') : '')
+    setMessage(saved ? notice ?? (area === 'student' ? 'ส่งคำขอสอบแล้ว' : 'บันทึกผลแล้ว') : '')
     setRefresh((value) => value + 1)
   }
 
@@ -505,7 +511,7 @@ function ExamRequests({ area, projectId, view = 'pending', forms }: { area: Exam
         {page.nextCursor && <div className={focus.queueFooter}><button type="button" onClick={more} disabled={busy}>ดูคำขอเพิ่มเติม</button></div>}
       </section>}
       {selected && !queueVisible && <ExamDetail key={`${area}-${selected.requestId}`} area={area} item={selected} latest={isLatest(selected)}
-        history={page?.requests.filter((item) => item.projectId === selected.projectId) ?? []} onSelect={select} onSaved={() => reload(true)} />}
+        history={page?.requests.filter((item) => item.projectId === selected.projectId) ?? []} onSelect={select} onSaved={(notice) => reload(true, notice)} />}
       {!canSubmit && forms}
     </section>
   )

@@ -1,5 +1,5 @@
 // ฐานสาธิตแยกจาก p32_dev: สร้างคลัสเตอร์ PostgreSQL ของตัวเอง ใส่บัญชีสมมติ แล้วเดินงานผ่าน API จริง
-// ใช้: node demo.mjs reset | start | stop   (ดู README.md ในโฟลเดอร์นี้)
+// ใช้: node demo.mjs reset | start | stop | send <ไฟล์แพ็ก>   (ดู README.md ในโฟลเดอร์นี้)
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -12,6 +12,9 @@ import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 import { runner } from 'node-pg-migrate'
 import { hashPassword } from '../../src/security/password.js'
+import { runPartnerKeyCommand } from '../../scripts/partner-key.js'
+import { createLineSimulator } from '../line-simulator/simulator.mjs'
+import { createP1p2Simulator } from '../p1p2-simulator/simulator.mjs'
 
 const backend = fileURLToPath(new URL('../../', import.meta.url))
 const frontend = resolve(backend, '../frontend')
@@ -23,8 +26,10 @@ const secretsFile = join(home, 'secrets.json')
 const accountsFile = join(home, 'accounts.txt')
 
 const DB_PORT = 55432
-const API_PORT = 3001
+const API_PORT = 3003
 const WEB_PORT = 5173
+const LINE_PORT = 5180
+const P1P2_PORT = 5181
 const DATABASE = 'p32_demo'
 const api = `http://127.0.0.1:${API_PORT}`
 const web = `http://localhost:${WEB_PORT}`
@@ -266,6 +271,7 @@ async function playScenarios(password) {
     const revision = async () => (await as[student].get(path)).draft.revision
     await as[student].json(path, { revision: 0, ...work }, 'PUT')
     if (share === 'none') return
+    await as[student].json('/api/v1/privacy/consents/portfolio_share', { granted: true, version: '0.5' }, 'PUT')
     if (share === 'work+file') {
       await as[student].form(path + '/attachment', { revision: await revision(), rightsConfirmed: 'true', pdf: pdf(`group ${code} portfolio`) }, 'PUT')
     }
@@ -381,6 +387,11 @@ async function reset() {
       await database.query("INSERT INTO p32.project_participants VALUES ($1, $2, 'student')", [group.projectId, userIds[member]])
     }
     await database.query("INSERT INTO p32.project_participants VALUES ($1, $2, 'advisor')", [group.projectId, userIds[group.advisor]])
+    // กลุ่ม ช ไม่มีรหัสจาก P3.1 ไว้แสดงว่าโครงงานแบบนี้ยังส่ง IF03 ไม่ได้
+    if (group.code !== 'G') {
+      await database.query(`INSERT INTO p32.project_sources (project_id, source_system, project_ref, source_record_id, proposal_version)
+        VALUES ($1, 'P31', $2, $2, 1)`, [group.projectId, `P31-DEMO-${group.code}`])
+    }
   }
   // สถานะนักศึกษาภายในของผู้ชม: เปิดแหล่ง fixture เฉพาะฐานสาธิตนี้ (ระบบจริงรอแหล่งจากคู่ทีม TBD-03)
   // viewer_pending_demo ไม่มีผล verified จึงเห็นข้อความว่ายังไม่ผ่านการยืนยัน
@@ -407,6 +418,8 @@ async function start() {
   if (!existsSync(marker) || !existsSync(secretsFile)) throw new Error('ยังไม่มีฐานสาธิต ให้รัน reset ก่อน')
   await portFree(API_PORT)
   await portFree(WEB_PORT, 'localhost')
+  await portFree(LINE_PORT)
+  await portFree(P1P2_PORT)
   const secrets = JSON.parse(await readFile(secretsFile, 'utf8'))
   const password = /รหัสผ่านเดียวกันทุกบัญชี: (\S+)/.exec(await readFile(accountsFile, 'utf8'))?.[1]
   if (!password) throw new Error('อ่านรหัสผ่านสาธิตไม่ได้ ให้รัน reset ใหม่')
@@ -416,15 +429,47 @@ async function start() {
   process.on('SIGINT', () => stop(0))
   process.on('SIGTERM', () => stop(0))
 
-  const server = launch(['src/server.js'], backend, appEnv(secrets), 'inherit')
+  // LINE ในฐานสาธิตใช้ตัวจำลองเสมอ กุญแจสุ่มใหม่ทุกครั้งที่เริ่ม
+  const line = { channelSecret: randomBytes(16).toString('hex'), accessToken: randomBytes(16).toString('hex') }
+  const simulator = createLineSimulator({ ...line, webhookUrl: `${api}/api/v1/line/webhook` })
+  // P1P2 ในฐานสาธิตก็เป็นตัวจำลองเสมอ ใช้ทดลองส่ง IF03
+  const p1p2Key = secret()
+  const p1p2 = createP1p2Simulator({ apiKey: p1p2Key })
+  // ค่าตั้งอีเมลใช้ไฟล์เดียวกับระบบหลัก อ่านเฉพาะตอน start จึงไม่มีการส่งระหว่างสร้างข้อมูลสาธิต
+  const server = launch(['--env-file-if-exists=.env.mail', 'src/server.js'], backend, appEnv(secrets, {
+    P32_LINE_SIMULATOR_ORIGIN: await simulator.listen(LINE_PORT), P32_LINE_CHANNEL_SECRET: line.channelSecret, P32_LINE_CHANNEL_ACCESS_TOKEN: line.accessToken,
+    P32_P1P2_API_ORIGIN: await p1p2.listen(P1P2_PORT), P32_P1P2_API_KEY: p1p2Key,
+  }), 'inherit')
   await waitForApi(server)
   const demoAccounts = [['student', 'student_demo'], ['advisor', 'advisor_report_demo'], ['course_manager', 'course_manager_report_demo']]
     .map(([role, username]) => ({ role, username, password }))
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(PG|P32_)/i.test(name)))
-  const webServer = launch([join(frontend, 'node_modules/next/dist/bin/next'), 'dev', '--hostname', 'localhost', '--port', String(WEB_PORT)],
+  const webServer = launch([join(frontend, 'server.mjs'), 'dev', '--hostname', 'localhost', '--port', String(WEB_PORT)],
     frontend, { ...inherited, P32_API_ORIGIN: api, P32_ENABLE_DEMO_ACCOUNTS: 'true', P32_DEMO_ACCOUNTS_JSON: JSON.stringify(demoAccounts) }, 'inherit')
   for (const child of [server, webServer]) child.on('exit', (code) => stop(code || 1))
   console.log(`\nฐานสาธิตพร้อมที่ ${web}  บัญชีอยู่ที่ ${accountsFile}  กด Ctrl+C เพื่อหยุด\n`)
+  console.log(`ตัวจำลอง LINE: http://127.0.0.1:${LINE_PORT}`)
+  console.log(`P1P2 จำลอง: http://127.0.0.1:${P1P2_PORT}\n`)
+}
+
+// เล่นบทระบบเพื่อน: ออกกุญแจชั่วคราวในฐานสาธิต ส่งไฟล์แพ็กผ่านหน้าเว็บด้วย X-API-Key แล้วเพิกถอนกุญแจ ส่งไฟล์เดิมซ้ำเพื่อดูสถานะล่าสุดได้
+async function send(file) {
+  if (!file) throw new Error('ระบุไฟล์แพ็ก เช่น backend/examples/data-import/if02-projects.json')
+  if (!existsSync(marker) || !clusterRunning()) throw new Error('ฐานสาธิตยังไม่เปิด ให้รัน demo:start ก่อน')
+  const body = await readFile(resolve(process.env.INIT_CWD ?? '.', file), 'utf8')
+  const system = JSON.parse(body).source_system
+  const migrator = await connect('p32_migrator', JSON.parse(await readFile(secretsFile, 'utf8')).migrator, DATABASE)
+  try {
+    const lines = []
+    if (!await runPartnerKeyCommand(migrator, ['issue', system, '1'], (line) => lines.push(line))) throw new Error('source_system ในไฟล์ต้องเป็น P1P2 หรือ P31')
+    const [keyId] = /[0-9a-f-]{36}/.exec(lines.join('\n'))
+    try {
+      const response = await fetch(`${web}/api/v1/import-batches`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-API-Key': /p32_\S+/.exec(lines.join('\n'))[0] }, body,
+      })
+      console.log(`${system} ได้คำตอบ ${response.status}\n${JSON.stringify(await response.json(), null, 2)}`)
+    } finally { await runPartnerKeyCommand(migrator, ['revoke', keyId], () => {}) }
+  } finally { await migrator.end() }
 }
 
 const command = process.argv[2]
@@ -433,11 +478,13 @@ try {
     try { await reset() } finally { stopChildren(); stopCluster() }
   } else if (command === 'start') {
     await start()
+  } else if (command === 'send') {
+    await send(process.argv[3])
   } else if (command === 'stop') {
     stopCluster()
     console.log('หยุดฐานสาธิตแล้ว')
   } else {
-    console.error('ใช้: node demo.mjs reset | start | stop')
+    console.error('ใช้: node demo.mjs reset | start | stop | send <ไฟล์แพ็ก>')
     process.exitCode = 1
   }
 } catch (error) {

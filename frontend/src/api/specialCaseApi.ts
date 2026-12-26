@@ -49,7 +49,7 @@ export function specialCaseErrorMessage(error: unknown) {
     if (error.status === 403 || error.status === 404) return 'ไม่พบรายการที่คุณมีสิทธิ์เข้าถึง'
     if (error.status === 409) return 'รายการนี้ถูกบันทึกแล้ว กรุณาโหลดข้อมูลล่าสุด'
     if (error.status === 413) return 'ไฟล์ PDF ต้องมีขนาดไม่เกิน 5 MiB'
-    if (error.status === 400 || error.status === 415) return 'กรุณาตรวจข้อมูล บัญชีที่มอบหมาย หรือไฟล์ PDF'
+    if (error.status === 400 || error.status === 415) return 'กรุณาตรวจข้อมูลหรือไฟล์ PDF ผู้รับมอบหมายต้องเป็นที่ปรึกษาหรือกรรมการสอบของโครงงานนี้'
   }
   return 'ดำเนินการไม่สำเร็จ กรุณาโหลดข้อมูลล่าสุด'
 }

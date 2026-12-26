@@ -1,6 +1,10 @@
 'use client'
 
 import { useContext, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { PrivacyError, privacyErrorMessage, setConsent } from '../../api/privacyApi'
+import { ConsentCheckbox } from '../privacy/PrivacyDialog'
+import PrivacyCard from '../privacy/PrivacyCard'
+import { usePrivacy } from '../privacy/usePrivacy'
 import { avatarPath, DISPLAY_NAME_MAX, getAvatarInputError, getProfile, profileErrorMessage, ProfileError, removeAvatar, updateDisplayName, uploadAvatar, type Profile } from '../../api/profileApi'
 import { AccountContext, useAccount } from '../account/accountContext'
 import Avatar from '../account/Avatar'
@@ -9,6 +13,9 @@ import styles from '../reports/ReportWorkspace.module.css'
 import design from './ProfileWorkspace.module.css'
 import FileDrop from '../ui/FileDrop'
 import { PageHead } from '../ui/Kit'
+import EmailNotificationCard from './EmailNotificationCard'
+import LineNotificationCard from './LineNotificationCard'
+import SignatureCard from './SignatureCard'
 
 // กฎเดียวกับ Backend/SQL เพื่อบอกเหตุผลก่อนส่ง การตัดสินจริงอยู่ที่ฐานข้อมูลเสมอ
 function getNameError(value: string) {
@@ -35,6 +42,9 @@ function ProfileBody() {
   const [preview, setPreview] = useState<string | null>(null)
   const [confirmRemove, setConfirmRemove] = useState(false)
   const [fileKey, setFileKey] = useState(0)
+  const [agreed, setAgreed] = useState(false)
+  const privacy = usePrivacy()
+  const needsAvatarConsent = privacy.mine !== null && !privacy.mine.consents.avatar.granted
   const pending = useRef<AbortController | null>(null)
   const id = useId()
   // เก็บฟังก์ชันล่าสุดไว้ใน ref เพื่อไม่ให้การอัปเดต session ไปกระตุ้นให้โหลดโปรไฟล์ซ้ำเป็นวงจร
@@ -84,6 +94,7 @@ function ProfileBody() {
     setAvatarError('')
     setConflict(false)
     setConfirmRemove(false)
+    setAgreed(false)
     chooseFile(null)
     setFileKey((value) => value + 1)
     setAttempt((value) => value + 1)
@@ -107,7 +118,9 @@ function ProfileBody() {
     } catch (failure) {
       if (controller.signal.aborted) return
       if (failure instanceof ProfileError && failure.status === 409) setConflict(true)
-      onError(profileErrorMessage(failure))
+      // ความยินยอมถูกเปลี่ยนจากที่อื่น หรือมีประกาศฉบับใหม่ ต้องอ่านสถานะใหม่
+      if (failure instanceof PrivacyError || failure instanceof ProfileError && failure.code === 'CONSENT_REQUIRED') { setAgreed(false); privacy.reload() }
+      onError(failure instanceof PrivacyError ? privacyErrorMessage(failure) : profileErrorMessage(failure))
     } finally {
       if (!controller.signal.aborted) { pending.current = null; setBusy(false) }
     }
@@ -126,7 +139,14 @@ function ProfileBody() {
     if (!profile || conflict) return
     const error = getAvatarInputError(file)
     if (error || !file) { setAvatarError(error); setMessage(''); return }
-    if (await run((signal) => uploadAvatar(profile.revision, file, signal), 'บันทึกรูปโปรไฟล์แล้ว', setAvatarError)) {
+    const version = privacy.notice?.version
+    if (needsAvatarConsent && (!agreed || !version)) return
+    const upload = async (signal: AbortSignal) => {
+      if (needsAvatarConsent) privacy.setMine(await setConsent('avatar', true, version!, signal))
+      return uploadAvatar(profile.revision, file, signal)
+    }
+    if (await run(upload, 'บันทึกรูปโปรไฟล์แล้ว', setAvatarError)) {
+      setAgreed(false)
       chooseFile(null)
       setFileKey((value) => value + 1)
     }
@@ -138,6 +158,7 @@ function ProfileBody() {
   }
 
   const currentAvatar = profile?.avatarVersion == null ? null : avatarPath(profile.avatarVersion)
+  const advisor = profile?.roles.some((role) => role.roleCode === 'advisor') ?? false
   const shownName = profile?.displayName ?? user.displayName
 
   return (
@@ -184,10 +205,12 @@ function ProfileBody() {
                   setAvatarError(chosen ? getAvatarInputError(chosen) : '')
                 }} />
               <small id={id + '-file-hint'}>JPEG, PNG หรือ WebP ภาพนิ่ง ขนาดไม่เกิน 2 MiB ระบบตรวจเนื้อไฟล์จริงและลบข้อมูลแฝง (เช่น ตำแหน่งถ่ายภาพ) ออกก่อนเก็บ</small>
+              {needsAvatarConsent && privacy.notice && <ConsentCheckbox text={privacy.notice.content.consents.avatar} note="ไม่ยินยอมก็ใช้ระบบได้ตามปกติ"
+                checked={agreed} disabled={busy || conflict} onChange={setAgreed} />}
               {avatarError && <p id={id + '-file-error'} role="alert" className={styles.error}>{avatarError}</p>}
               <SessionExpiredLink message={avatarError} />
               <div className={design.actions}>
-                <button type="submit" className={styles.primaryButton} disabled={busy || conflict || !file || getAvatarInputError(file) !== ''}>บันทึกรูป</button>
+                <button type="submit" className={styles.primaryButton} disabled={busy || conflict || !file || getAvatarInputError(file) !== '' || needsAvatarConsent && !agreed}>บันทึกรูป</button>
                 {file && <button type="button" className={styles.secondaryButton} disabled={busy}
                   onClick={() => { chooseFile(null); setFileKey((value) => value + 1); setAvatarError('') }}>ยกเลิกการเลือกรูป</button>}
               </div>
@@ -198,7 +221,11 @@ function ProfileBody() {
                 <button type="button" className={styles.primaryButton} disabled={busy || conflict} onClick={() => void deleteAvatar()}>ยืนยันลบรูป</button>
                 <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => setConfirmRemove(false)}>ยกเลิก</button>
               </div>
-            ) : <button type="button" className={styles.secondaryButton} disabled={busy || conflict} onClick={() => setConfirmRemove(true)}>ลบรูปโปรไฟล์</button>)}
+            ) : (
+              <div className={design.actions}>
+                <button type="button" className={styles.secondaryButton} disabled={busy || conflict} onClick={() => setConfirmRemove(true)}>ลบรูปโปรไฟล์</button>
+              </div>
+            ))}
           </section>
 
           <section className={design.card} aria-labelledby={id + '-name'}>
@@ -214,6 +241,17 @@ function ProfileBody() {
               <button type="submit" className={styles.primaryButton} disabled={busy || conflict || name.trim() === profile.displayName}>บันทึกชื่อ</button>
             </form>
           </section>
+
+          {advisor && <SignatureCard privacy={privacy} />}
+
+          <EmailNotificationCard roles={profile.roles.map((role) => role.roleCode)} />
+          <LineNotificationCard roles={profile.roles.map((role) => role.roleCode)} />
+
+          <PrivacyCard className={design.card} privacy={privacy} advisor={advisor} disabled={busy} onChanged={(text) => {
+            // การถอนความยินยอมลบรูปและเปลี่ยน revision จึงอ่านโปรไฟล์ใหม่โดยไม่ล้างหน้า
+            setMessage(text)
+            setAttempt((value) => value + 1)
+          }} />
 
           <section className={design.card} aria-labelledby={id + '-account'}>
             <h2 id={id + '-account'}>ข้อมูลบัญชี</h2>

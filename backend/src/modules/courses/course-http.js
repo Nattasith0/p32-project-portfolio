@@ -8,9 +8,10 @@ export function validRevision(value) {
   return Number.isInteger(value) && value > 0 && value < 2147483647
 }
 
+// FormData ส่งบรรทัดใหม่เป็น CRLF จึงแปลงกลับเป็น LF ให้นับและเก็บได้เท่ากับที่ผู้ใช้พิมพ์
 export function readText(value, limit) {
   if (typeof value !== 'string' || !value.isWellFormed() || value.includes('\0')) return null
-  const text = value.trim()
+  const text = value.replaceAll('\r\n', '\n').trim()
   return text && [...text].length <= limit ? text : null
 }
 

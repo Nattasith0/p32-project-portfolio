@@ -20,7 +20,7 @@ Frontend รับที่ private IPv4 ของเครื่อง ส่�
     & '.\scripts\enable-lan-firewall.ps1' -LanAddress 10.21.39.53
 
 กฎ P32-LAN-Web-5173 อนุญาตเฉพาะ TCP 5173, IP เครื่องนี้, โปรแกรม Node และ LocalSubnet
-ไม่ต้องเปิด 3001 หรือ 5432 ถ้า IP เปลี่ยนให้รันสคริปต์ Firewall ด้วย IP ใหม่
+ไม่ต้องเปิด 3003 หรือ 5432 ถ้า IP เปลี่ยนให้รันสคริปต์ Firewall ด้วย IP ใหม่
 
 เมื่อเลิกใช้ ปิดกฎได้จาก PowerShell แบบ Administrator:
 

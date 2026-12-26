@@ -43,12 +43,11 @@ function Latest({ kind, title, empty }: (typeof sections)[number]) {
   }, [kind])
 
   return (
-    <Card title={title}>
+    <Card title={title} action={<Link data-button href="/admin/logs" aria-label={`เปิดบันทึก ${title}`}>เปิดบันทึก</Link>}>
       {error ? <><p role="alert">{error}</p><SessionExpiredLink message={error} /></>
         : rows === null ? <p role="status">กำลังโหลด…</p>
           : rows.length === 0 ? <p>{empty}</p>
             : <Rows>{rows.map((row) => <Row key={row.key} {...describe(kind, row)} />)}</Rows>}
-      <p><Link href="/admin/logs">เปิดบันทึกตรวจสอบระบบ</Link></p>
     </Card>
   )
 }

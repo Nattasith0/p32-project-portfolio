@@ -15,7 +15,7 @@ function reject(request, response) {
 }
 
 // APNG ใช้ชนิดไฟล์ PNG เดิม จึงต้องหา acTL ก่อน IDAT เพราะ libvips อ่านเฉพาะเฟรมแรกและไม่รายงานว่าเคลื่อนไหว
-function isAnimatedPng(bytes) {
+export function isAnimatedPng(bytes) {
   let offset = 8
   while (offset + 12 <= bytes.length) {
     const length = bytes.readUInt32BE(offset)

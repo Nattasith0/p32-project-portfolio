@@ -12,6 +12,7 @@ import StudentProjectWorkspace from '../project-requests/StudentProjectWorkspace
 import styles from '../reports/ReportWorkspace.module.css'
 import ContinuationAssessments from './ContinuationAssessments'
 import continuation from './ContinuationWorkspace.module.css'
+import SessionExpiredLink from '../auth/SessionExpiredLink'
 import { continuationErrorMessage as errorMessage, dateTime, continuationStatusLabels as labels } from './continuationMessages'
 import FileDrop from '../ui/FileDrop'
 import { PageHead, Picks, Split } from '../ui/Kit'
@@ -80,6 +81,7 @@ function UploadForm({ initialText = '', decision = false, submit, onSaved }: {
       <FileDrop id={id + '-pdf'} name="pdf" aria-describedby={id + '-hint'} required disabled={busy} />
       <small id={id + '-hint'}>{decision ? 'แนบเอกสารจากผู้มีอำนาจพิจารณา' : 'รวมแบบคำขอที่มีความเห็นที่ปรึกษาและร่างปริญญานิพนธ์เป็นไฟล์เดียว'} ขนาดไม่เกิน 5 MiB</small>
       {error && <p role="alert" className={styles.error}>{error}</p>}
+      <SessionExpiredLink message={error} />
       <button className={styles.primaryButton} disabled={busy} type="submit">
         {busy ? 'กำลังบันทึก…' : decision ? 'บันทึกผลพิจารณา' : 'ส่งคำขอ'}
       </button>

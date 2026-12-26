@@ -2,7 +2,7 @@
 
 ## 1. เตรียมเครื่องและฐานข้อมูล
 
-ใช้ Node.js 22.23.4, npm 10.9.9 และ PostgreSQL 18.6 ตามสภาพแวดล้อมที่โครงการใช้ แตก ZIP ลงโฟลเดอร์ที่เขียนได้ แล้วเปิด PowerShell ในโฟลเดอร์ที่มี `backend` และ `frontend` พอร์ตเริ่มต้นคือ PostgreSQL 5432, Backend 3001 และ Frontend 5173
+ใช้ Node.js 22.23.4, npm 10.9.9 และ PostgreSQL 18.6 ตามสภาพแวดล้อมที่โครงการใช้ แตก ZIP ลงโฟลเดอร์ที่เขียนได้ แล้วเปิด PowerShell ในโฟลเดอร์ที่มี `backend` และ `frontend` พอร์ตเริ่มต้นคือ PostgreSQL 5432, Backend 3003 และ Frontend 5173
 
 ใช้ขั้นตอน SQL ใน [README หัวข้อ 3.3.2](../README.md#full-database) สร้าง `p32_dev` พร้อมบัญชี `p32_migrator` และ `p32_app` ตั้งรหัสผ่านแยกกัน แล้วให้ `p32_app` เชื่อมฐานได้ตามคู่มือ กรณีใช้ฐานพัฒนาที่มีอยู่ ให้ตรวจชื่อฐานและค่าตั้งก่อนรัน migrations
 
@@ -22,6 +22,7 @@ Copy-Item .env.seed.example .env.seed
 | ไฟล์ | ค่าที่ต้องตั้ง |
 | --- | --- |
 | `backend/.env` | ตั้งพอร์ต PostgreSQL ตามเครื่องและรหัสผ่าน `p32_app` ใช้ `P32_WEB_ORIGIN=http://localhost:5173` และตั้ง `P32_ENABLE_REPORT_SUBMISSION=true` สำหรับลองเส้นทางรายงานในเครื่อง |
+| `backend/.env.mail` | ไม่บังคับ ใช้เมื่อต้องการส่งอีเมลแจ้งเตือน ดู [วิธีตั้งค่า](api/email-notifications.md) |
 | `backend/.env.migrations` | ตั้งพอร์ต PostgreSQL ให้ตรงกันและใช้รหัสผ่าน `p32_migrator` |
 | `backend/.env.seed` | ตั้ง `P32_ALLOW_DEV_SEED=true` และรหัสผ่านของบัญชีสมมติทั้งสี่ช่อง แต่ละรหัสต้องต่างกันและมีอย่างน้อย 15 ตัวอักษร |
 

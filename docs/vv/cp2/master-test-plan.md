@@ -3,10 +3,10 @@
 | รายการ | ข้อมูล |
 | --- | --- |
 | รหัสเอกสาร | P32-MTP |
-| ฉบับ / วันที่ | 1.0 (ร่างให้ทีมทบทวน) / 25 ธันวาคม 2569 |
+| ฉบับ / วันที่ | 1.0 / 27 ธันวาคม 2569 |
 | ทีม / รายวิชา | T11 / ENGSE601 |
 | โครงเอกสาร | อิงหัวข้อแผนการทดสอบของ ISO/IEC/IEEE 29119-3 |
-| การรับรอง | ยังไม่รับรอง รอสมาชิกทีมทบทวน |
+| การรับรอง | สมาชิกทั้งสองทบทวนแล้ว 27 ธันวาคม 2569 |
 
 เอกสารประกอบ: [ทะเบียนความเสี่ยง](risk-register.md) · [ประมาณการ](estimation.md) · [ผู้รับผิดชอบรายส่วน](README.md)
 
@@ -142,7 +142,7 @@ node --test --experimental-test-coverage "backend/test/**/*.test.js" "backend/ex
 
 **ข้อบกพร่องที่พบก่อนออกแผนนี้** [QA-01 รอบที่ 1](../qa-01/README.md) พบ 7 รายการ (สูง 1 กลาง 3 ต่ำ 3) และ[การหาบั๊กวันที่ 25 ธันวาคม](../../progress.md#bug-hunt-20261225) พบ 5 รายการ (สูง 1 กลาง 1 ต่ำ 3 นับเอกสารผิดเป็นหนึ่งรายการ) แก้และทดสอบซ้ำแล้วทั้ง 12 รายการ
 
-**ส่วนเสี่ยงระดับ 3** ตาม V&V Strategy: โมดูล auth, authorization, security, middleware, users, roles, documents, reports, exam-requests, special-cases, privacy, imports, exports, portfolio, profile และเพิ่ม signature, notifications, partners ซึ่งพัฒนาหลังเขียน Strategy (รอทีมยืนยัน)
+**ส่วนเสี่ยงระดับ 3** ตาม V&V Strategy: โมดูล auth, authorization, security, middleware, users, roles, documents, reports, exam-requests, special-cases, privacy, imports, exports, portfolio, profile และเพิ่ม signature, notifications, partners ซึ่งพัฒนาหลังเขียน Strategy (ทีมยืนยันแล้ว)
 
 | จุดตรวจ | เกณฑ์จบ |
 | --- | --- |

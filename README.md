@@ -333,7 +333,7 @@ npm.cmd --prefix frontend run build
 | ใบงานครั้งที่ 1 | [docs/vv/01-case-analysis.pdf](docs/vv/01-case-analysis.pdf) | ส่งแล้ว |
 | V&V Strategy | [docs/vv/02-vv-strategy.md](docs/vv/02-vv-strategy.md) | ฉบับร่างทบทวน ยังไม่ใช่ผลวัดหรือการอนุมัติ |
 | จุดตรวจ CP1 | [docs/vv/cp1/](docs/vv/cp1/README.md) | ส่งแล้ว (SRS 1.1) |
-| จุดตรวจ CP2 | `docs/vv/cp2/` | กำลังจัดทำ ส่งแยกเป็น pull request กำหนด 27 ธ.ค. CP3–CP5 ทยอยจัดทำตามกำหนด |
+| จุดตรวจ CP2 | [docs/vv/cp2/](docs/vv/cp2/README.md) | Master Test Plan ฉบับ 1.0 CP3–CP5 ทยอยจัดทำตามกำหนด |
 | กรณีทดสอบและแบบบันทึกผล | [ชุดร่าง 87 กรณี](docs/vv/test-cases/README.md) · [แบบบันทึก 202 กรณี](docs/vv/test-execution/README.md) | สำหรับ D10 (5 ม.ค.) ทีมยังไม่ได้กรอกผล 202 กรณี |
 | ผลทดสอบทั้งระบบ | [QA-01](docs/vv/qa-01/README.md) | รอบที่ 1 วันที่ 24 ธ.ค. |
 | ชุดทดสอบ API | [tests/api/postman/](tests/api/postman/README.md) | collection 37 คำขอ 61 assertion ใช้กับฐานสาธิต ไม่ใช่ test case ตามแบบฟอร์มรายวิชา (D10) |
